@@ -30,7 +30,9 @@
 | The person's name, email, school and a sign-in key | To stay signed in | At sign-out |
 | Files a school admin downloads: lists of students, parents, staff, results or fees, and temporary passwords | The admin asked for them | Only when the admin deletes them. The app says so |
 
-These are not scrambled beyond the phone's own protection, so staff phones should have a screen lock.
+The person looking after the platform may also keep **backup files**. They hold everything above except sessions, are locked with a password, and must be kept off shared computers.
+
+Files on phones and computers are not scrambled beyond the phone's own protection, so staff phones should have a screen lock.
 
 ## Points to settle
 
@@ -46,4 +48,4 @@ From a [summary of the Nigeria Data Protection Act 2023](https://fpf.org/blog/ni
 3. Does YourSmartSchool have to register with the Commission?
 4. Data would be stored outside Nigeria (Render in Frankfurt, and the chosen Atlas region). What is needed for that transfer?
 5. Breaches must be reported to the Commission within 72 hours. Who does this?
-6. How long are records kept after a student leaves, and how are they deleted? There is no deletion feature yet.
+6. How long are records kept after a student leaves, and how are they deleted? There is no deletion feature yet, and older backup files would still hold the records.

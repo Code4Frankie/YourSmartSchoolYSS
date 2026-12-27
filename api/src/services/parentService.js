@@ -123,7 +123,7 @@ export async function recordConsent(context, schoolId, user, studentId, { decisi
     if (online) await findChild(schoolId, user, studentId, session);
     else await requireStudent(schoolId, studentId, session);
     if (online && decision === 'given' && wording !== CONSENT_WORDING) {
-      throw new AppError(409, 'WORDING_CHANGED', 'The wording has changed. Please close the app, open it again and read the new one.');
+      throw new AppError(409, 'WORDING_CHANGED', 'The wording has changed. The page will open again with the new one. Please read it first.');
     }
     await Consent.create([{
       schoolId, studentId, decision, how: online ? 'online' : 'paper',

@@ -50,7 +50,7 @@ export async function makeSchool() {
 }
 
 export async function signIn(page, email, slug, password = PASSWORD) {
-  await page.goto('/');
+  await page.goto('/#/sign-in');
   await fillSignIn(page, email, slug, password);
 }
 

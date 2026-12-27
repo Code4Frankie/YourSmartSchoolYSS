@@ -16,6 +16,7 @@ import { reportsView, resultsView, sheetView } from './views/results.js';
 import { classesView, classView, homeView, studentsView, studentView, teachersView } from './views/school.js';
 import { alertsView, auditView } from './views/security.js';
 import { markingView, subjectsView, subjectView } from './views/subjects.js';
+import { isInstalled, playOpening, welcomeView } from './views/welcome.js';
 import { startYearView, yearsView, yearView } from './views/years.js';
 
 const ADMIN = ['school_admin'];
@@ -140,14 +141,18 @@ const go = (hash) => {
   return undefined;
 };
 
+/** Someone whose session ended wants to sign in, not to read about the app. */
+const askToSignIn = () => { if (['', '#/'].includes(location.hash)) history.replaceState(null, '', '#/sign-in'); };
+
 /** Draws the page for the current address. */
 async function show({ keepPlace = false } = {}) {
   const turn = shown += 1;
   const session = readSession();
+  if (session && location.hash === '#/sign-in') history.replaceState(null, '', '#/');
   const [path, search = ''] = (location.hash.slice(1) || '/').split('?');
   const context = { session, query: new URLSearchParams(search), params: [], go, refresh: () => show({ keepPlace: true }) };
 
-  let view = signInView;
+  let view = path === '/' && !isInstalled() ? welcomeView : signInView;
   if (session?.user.mustChangePassword) view = passwordView;
   else if (session) {
     view = path === '/' ? HOME[session.user.role] : null;
@@ -195,6 +200,7 @@ let asking = false;
 /** Moves to the new address, but asks first if something is not saved. */
 async function onAddress() {
   if (!hasUnsaved()) {
+    if (newer && byLink) return location.reload();
     await show();
     return;
   }
@@ -233,16 +239,41 @@ async function sendIfWaiting() {
   if (!/^#\/attendance\/./.test(location.hash)) await show({ keepPlace: true });
 }
 
+/**
+ * The app opens from its saved copy, so it also works offline. Once a newer
+ * version has been fetched, the next link to another page opens it. Never
+ * sooner: a reload could lose typing, or an answer that is still on its way.
+ */
+let newer = false;
+let byLink = false;
+function keepUpToDate() {
+  const worker = navigator.serviceWorker;
+  let known = Boolean(worker.controller); // the very first time there is nothing old to replace
+  worker.addEventListener('controllerchange', () => {
+    newer = known;
+    known = true;
+  });
+  document.addEventListener('click', (event) => { byLink = Boolean(event.target.closest?.('a[href^="#/"]')); }, true);
+  worker.register('/sw.js').catch(() => {});
+}
+
 async function start() {
-  if (hasExpiredSession()) clearSession();
+  if (hasExpiredSession()) {
+    clearSession();
+    askToSignIn();
+  }
   if (!readSession()) await clearLists();
   onSignedOut(async () => {
     await clearLists();
     say('Please sign in again.', 'warn');
+    askToSignIn();
     await show();
   });
   window.addEventListener('beforeunload', (event) => { if (hasUnsaved()) event.preventDefault(); });
-  onOtherTab(() => location.reload());
+  onOtherTab(() => {
+    if (!readSession()) askToSignIn();
+    location.reload();
+  });
   onWaitingChange(countWaiting);
   window.addEventListener('hashchange', onAddress);
   // The address after # chooses the page, so this link moves there by hand.
@@ -261,14 +292,16 @@ async function start() {
     }
     if (!hasExpiredSession()) return;
     clearSession();
+    askToSignIn();
     await clearLists();
     await show();
   }, 60_000);
 
   await countWaiting();
   await show();
+  if (document.querySelector('.landing')) playOpening(app);
   await sendIfWaiting();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) keepUpToDate();
 }
 
 start();

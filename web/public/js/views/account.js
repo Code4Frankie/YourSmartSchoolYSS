@@ -2,6 +2,7 @@ import { changePassword, signIn, signOut } from '../api.js';
 import { lastSchool, readSession, rememberSchool } from '../session.js';
 import { clearLists, clearWaiting, listWaiting } from '../store.js';
 import { clearUnsaved, confirm, field, form, h, hasUnsaved, heading, say } from '../ui.js';
+import { isInstalled } from './welcome.js';
 
 export function signInView({ go }) {
   const platform = h('input', { type: 'checkbox', id: 'platform', onchange: () => { school.hidden = platform.checked; } });
@@ -38,7 +39,8 @@ export function signInView({ go }) {
     field('Email', 'email', { type: 'email', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }),
     field('Password', 'password', { type: 'password', autocomplete: 'current-password' }),
     h('div', { class: 'check' }, platform, h('label', { for: 'platform' }, 'I manage the YourSmartSchool platform'))),
-    h('p', { class: 'hint' }, 'Forgotten your password? Ask your school office to reset it.')));
+    h('p', { class: 'hint' }, 'Forgotten your password? Ask your school office to reset it.'),
+    !isInstalled() && h('p', {}, h('a', { href: '#/' }, 'What is YourSmartSchool?'))));
 }
 
 export function passwordView({ go, session }) {
@@ -86,7 +88,7 @@ export async function leave(go, { everywhere = false } = {}) {
     if (userId) await clearWaiting(userId);
     clearUnsaved();
     say(reached ? 'You are signed out.' : 'Signed out on this device.');
-    go('#/');
+    go('#/sign-in');
   } catch (err) {
     say(err.message, 'bad');
   }

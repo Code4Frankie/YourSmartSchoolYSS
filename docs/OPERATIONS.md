@@ -79,7 +79,7 @@ If a teacher sees "That day is not in a school term", check the term dates.
 4. Lock each class when its results are final. Report cards then stop saying Draft.
 5. Open **Report cards** and print, or save as PDF.
 
-Unlocking is written to the audit log. If a parent questions a result, look there for who changed it and when.
+Unlocking is written to the audit log. If a parent questions a result, look there for who saved scores and when. The log does not name the class, the subject or the old score, so ask that teacher.
 
 ## Parents
 
@@ -94,7 +94,7 @@ Unlocking is written to the audit log. If a parent questions a result, look ther
 
 **Consent:** parents are asked when they sign in. Record a signed paper form on the student's page. To find withdrawals, open the **Audit log** and choose **Consent withdrawn**. Nothing is removed by itself, so speak to the parent.
 
-**Changing the consent wording:** edit the text and its version in `web/public/js/views/family.js`, and the same version in `api/src/services/parentService.js`. Deploy both together. Earlier decisions keep the version they were made with. Nobody is asked again by itself.
+**Changing the consent wording:** edit the text and its version in `web/public/js/views/family.js`, and the same version in `api/src/services/parentService.js`. Deploy both together. Earlier decisions keep the version they were made with. Nobody is asked again by itself. A parent who still has the older app open when they agree gets the new wording first.
 
 ## Fees
 
@@ -124,6 +124,13 @@ An accountant should check this process, and what must be on an invoice or recei
 - **Taking out:** each download is in the audit log. The file is no longer protected by the app, so keep it safe and delete it afterwards.
 - Reading the student list on the screen, page by page, is not logged as a download.
 
+## Backups
+
+- Once real schools use it, the database plan must take its own backups every day. Atlas's Flex plan [takes one a day and keeps eight](https://www.mongodb.com/docs/atlas/backup/cloud-backup/flex-cluster-backup/).
+- As well as those, save your own file every week and before each update: [DEPLOY.md](../DEPLOY.md#backups). It protects you if the Atlas account itself is lost.
+- Keep the newest four weekly files and the newest one of each term, and delete older ones. How long you may keep them is a question for your privacy adviser.
+- Restore one every term into an empty database, to be sure it works. A backup nobody has ever opened is only a hope.
+
 ## If a secret leaks
 
 1. **`JWT_SECRET`:** change it in Render. Everyone is signed out and signs in again.
@@ -136,6 +143,8 @@ Write down the time you found out. Suspend the account or school involved. Keep 
 
 ## Not in place yet
 
-- Backups on the free database plan
+- Two-step sign-in. The platform admin can reach every school, so use a long password from a password manager that is used nowhere else
+- Backups that run by themselves, unless the database plan includes them
+- Deleting a student's records for good, or removing old ones after some years
 - Password reset by email, and alerts sent by email. Both need an email provider
 - Rate limits are kept in memory. They reset on restart and assume one API server

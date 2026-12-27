@@ -89,3 +89,16 @@ Every new decision is added here with its date and reason.
 - Dates like 5/1/2016 are read as 5 January. Reason: that is how Nigeria writes them.
 - New teachers and parents get a temporary password each, in a file the admin downloads once. Reason: there is no email provider yet.
 - Taking out every student or parent, or 100 rows in a day, raises a security alert.
+
+## 2026-12-27: made while building phase 8 (tell me if you disagree)
+- Backups are one file, locked with a password, made by our own command. Reason: it needs no extra program on Windows and no paid service. It works beside Atlas's own backups and does not replace them.
+- A backup only goes into an empty database. Reason: nobody can write over live records by mistake.
+- Signed-in sessions are left out of backups. Reason: bringing them back could sign in someone who had signed out.
+- A newer version of the web app opens at the next link, not at once. Reason: a sudden reload could lose what someone is doing.
+- Two-step sign-in is left for after launch, as in the approved plan. The security review advises it for the platform admin.
+
+## 2026-12-27: the page for visitors
+- You asked for a landing page that opens with the logo turning for five seconds and a welcome, and for the product to be free for now. The wider public website stays planned for after launch.
+- The opening plays once for each visit and can be skipped (my choice). Reason: people who come back should not have to wait.
+- The pictures are real screens of the app with an invented school. No schools, numbers or praise are made up. Reason: visitors should be able to trust the page.
+- Headings on this page use Montserrat, the typeface of the letters in the logo. It is free to use, and its licence is in `web/public/welcome/`.

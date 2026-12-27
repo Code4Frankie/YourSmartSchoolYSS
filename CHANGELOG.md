@@ -1,5 +1,57 @@
 # Changelog
 
+## v1.9 (2026-12-27): A page for visitors
+
+### Added
+- The web address now opens on a page about YourSmartSchool: what it does, with real pictures of it, and that it is free for now.
+- It starts with the logo turning for five seconds and a welcome. It plays once for each visit and can be skipped. For people whose device asks for less movement, the logo stands still.
+- People who are signed in, or use the app from their home screen, never see it.
+
+### Changed
+- Signing in has its own address, `/#/sign-in`.
+
+### Checked
+- Independent security review: no security problem. It found one sentence on the page that promised too much, and three small points. All were changed and covered by a last run of the page's browser tests; the reviewer has not looked at them again.
+- 626 API tests on real MongoDB 8.0 and 48 browser tests in Chrome pass, including an accessibility check of the new page at three widths.
+
+### Still to add
+- How a new school can reach you. The page has no phone number or email, because none has been given.
+
+## v1.8.1 (2026-12-27): Safer restore steps
+
+### Changed
+- DEPLOY.md: going back to a backup now stops the live app first, and suspended people are suspended again before anyone can sign in.
+- DEPLOY.md and LAUNCH.md: clear the secrets after a backup, and delete rehearsal copies.
+
+### Checked
+- The security reviewer rechecked the three v1.8 changes: they hold. The restore steps above come from that recheck. No program code changed since v1.8.
+
+### Known
+- If an admin leaves the page while a password reset is still on its way, just after an update, the new password may not be shown. Reset it once more.
+
+## v1.8 (2026-12-27): Phase 8, hardening
+
+### Added
+- Backup and restore with one command. The file is locked with a password and only goes into an empty database.
+- `docs/LAUNCH.md`: what must be true before the first real school, and who decides it.
+- `npm --prefix api run speed` measures the app with 5 invented schools of 1,000 students each.
+- A newer version of the web app now opens at the next link. Before, people saw the old one once more after each update.
+
+### Changed
+- The results overview is about four times faster.
+- A parent who sees an older consent wording gets the new one straight away. This closes the point left open in v1.5.
+- DEPLOY.md now has the database, API and web app in the order you need them. If the web build stops because `API_URL` is missing, it says where to set it.
+
+### Checked
+- Every screen of every role at three widths (small phone, tablet, computer) with an automatic accessibility checker: no problems found. A person using a real screen reader has not tried it.
+- A backup made and restored on test data, record for record the same.
+- Independent security review of the whole app: no high or medium findings in the code, 3 low ones, all changed. The changes are covered by tests, but the reviewer has not looked at them again.
+- 626 API tests on real MongoDB 8.0 and 43 browser tests in Chrome pass.
+- Not run yet: the Docker image. iPhone, Firefox and files saved by real Excel have not been tried.
+
+### Next
+The approved plan is finished. What is left is in `docs/LAUNCH.md`.
+
 ## v1.7 (2026-12-27): Phase 7, import and export, and desktop screens
 
 ### Added

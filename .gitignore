@@ -9,3 +9,5 @@ coverage/
 web/dist/
 test-results/
 playwright-report/
+*.yssbackup
+*.yssbackup.part

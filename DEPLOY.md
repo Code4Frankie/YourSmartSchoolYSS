@@ -1,6 +1,8 @@
 # Deploying
 
-Use free plans with **test data only**. Before the first real school: paid hosting, a database plan with backups, and a privacy review by a qualified person.
+Use free plans with **test data only**. Before the first real school, work through [docs/LAUNCH.md](docs/LAUNCH.md).
+
+The order matters: the database first, then the API, then the web app. Each needs the address of the one before it.
 
 ## 1. Put the code on GitHub
 
@@ -10,7 +12,7 @@ From the repo root:
 git init -b main
 git add .
 git status --short        # must not list api/.env or node_modules
-git commit -m "Phase 0: foundations and repair"
+git commit -m "YourSmartSchool v1.8"
 git remote add origin https://github.com/Code4Frankie/YourSmartSchoolYSS.git
 git push -u origin main
 ```
@@ -33,7 +35,7 @@ Keep the connection string out of chat, email and the repo.
 ## 3. Create the API (Render)
 
 1. Render > New > Blueprint > choose the repository. It reads `render.yaml`.
-2. When asked, enter `MONGODB_URI`, and `CORS_ORIGINS` (your exact web address, such as `https://your-app.vercel.app`).
+2. When asked, enter `MONGODB_URI`. For `CORS_ORIGINS`, enter `https://not-yet.invalid` for now: the web app has no address yet. Step 6 replaces it.
 3. Render creates `JWT_SECRET` itself.
 
 The API refuses to start if a setting is missing or unsafe. The reason is in the Logs tab. New database migrations run each time it starts.
@@ -79,7 +81,10 @@ done; echo
 1. Vercel > Add New > Project > import the repository.
 2. Set **Root Directory** to `web`. Leave the build settings alone, because `web/vercel.json` holds them.
 3. Add the environment variable `API_URL` with your API address, such as `https://YOUR-API.onrender.com`, with nothing after it. The build stops if it is missing.
-4. Deploy, then put the web address Vercel gives you in `CORS_ORIGINS` on Render, exactly, with no slash at the end.
+4. Deploy. Copy the web address Vercel gives you.
+5. Render > your service > Environment: replace `CORS_ORIGINS` with that address, such as `https://your-app.vercel.app`, exactly, with no slash at the end. Save, and wait for the API to start again. Until then nobody can sign in.
+
+If a build stopped with "Set API_URL", add it under Settings > Environment Variables, then Deployments > the newest one > Redeploy.
 
 ```bash
 curl -s https://YOUR-WEB.vercel.app/js/config.js | grep YOUR-API
@@ -88,7 +93,58 @@ curl -sI https://YOUR-WEB.vercel.app | grep -i content-security-policy
 
 Both must print a line. Vercel's preview addresses cannot reach the API, because only the address in `CORS_ORIGINS` is allowed.
 
-When `API_URL` changes, deploy the web app again. Check that Vercel's plan terms allow your use before you charge schools.
+When `API_URL` changes, deploy the web app again. Vercel's free Hobby plan is only for [personal or non-commercial use](https://vercel.com/terms), so you need another plan before you charge schools.
+
+## Updating to a newer version
+
+Push to `main`. Render deploys the API once the GitHub checks pass, and Vercel deploys the web app. Save a backup first if there is anything in the database you want to keep. An open web app changes to the new version when the person next opens another page.
+
+## Backups
+
+One command saves the whole database to one file, locked with a password. Run it from your own machine, from the repo root, with your address added in Atlas network access for the moment.
+
+```bash
+npm --prefix api ci
+mkdir -p ~/yss-backups
+read -rs MONGODB_URI && export MONGODB_URI            # paste, then Enter
+read -rs BACKUP_PASSWORD && export BACKUP_PASSWORD    # 14 characters or more
+npm --prefix api run backup -- save ~/yss-backups/yss-$(date +%F).yssbackup
+unset MONGODB_URI BACKUP_PASSWORD
+```
+
+Then remove your address from Atlas again. The command opens the file once more and shows how many records of each kind are in it. To check an older file, use `check` instead of `save`.
+
+- **Keep the password somewhere else than the file**, such as a password manager. Without it the file can never be opened, by anyone.
+- Never put the file in the repository, a chat or an email. It holds everything about every school.
+- Use a good connection. The database keeps one moment ready for about five minutes. If saving takes longer it stops with an error, leaves no file, and you run it again.
+
+### Putting a backup back
+
+A backup only goes into an **empty** database, so it can never write over anything.
+
+**Anything entered after the backup was made is not in it.** Only go back when that loss is smaller than the problem.
+
+1. **Write down what to do again.** An older backup brings back old passwords, suspended accounts and withdrawn consents. If the old database still opens, use the app's audit log to list every suspension, password reset and consent withdrawal since the backup. If it is lost, so is that log: ask each school.
+2. **Stop the live API:** Render > your service > Settings > Suspend. Nobody can sign in or save until step 6. Do not start or deploy the API before then.
+3. **Restore into a new, empty database.** Use the same connection string with another name in place of `/yss`, such as `/yss_restored`. The database user needs read and write access to it. Add your own address in Atlas network access for the moment.
+   ```bash
+   read -rs MONGODB_URI && export MONGODB_URI          # the NEW database
+   read -rs BACKUP_PASSWORD && export BACKUP_PASSWORD
+   npm --prefix api run backup -- restore ~/yss-backups/yss-2026-12-27.yssbackup
+   ```
+   Compare the numbers with those shown when it was saved. If it stops with an error, use another new name and start this step again.
+4. **Do the changes from step 1 again, before anyone else can sign in.** Run the app on your own machine against the restored database, in the same window:
+   ```bash
+   export JWT_SECRET=$(openssl rand -hex 32) CORS_ORIGINS=http://localhost:3000 NODE_ENV=development DEMO_MODE=false
+   npm --prefix api start
+   ```
+   In a second window, from the repo root: `node web/dev-server.mjs`. Open http://localhost:3000 and sign in as the platform admin. You can reset and suspend school admins there, or suspend a whole school until its own admin has redone the changes for teachers and parents.
+5. Stop both with Ctrl+C, run `unset MONGODB_URI BACKUP_PASSWORD JWT_SECRET CORS_ORIGINS NODE_ENV DEMO_MODE`, and remove your address from Atlas.
+6. In Render, change `MONGODB_URI` to the new database and resume the service. Everyone signs in again.
+7. Tell the schools which days they must enter again.
+8. Keep the old database until you are sure. Deleting it cannot be undone.
+
+Rehearse this once with test data on your own Atlas account before the first real school, and then every term. Use the same kind of Atlas plan as the real one. Afterwards delete the restored copy, so that no second copy of children's records is left behind.
 
 ## Roll back
 
@@ -97,4 +153,4 @@ When `API_URL` changes, deploy the web app again. Check that Vercel's plan terms
   git revert BAD_COMMIT && git push
   ```
 - **Web:** Vercel > Deployments > last good one > Promote to Production.
-- **Database:** migrations so far add indexes and an empty `section` on each class. Older code still runs after a rollback, but v1.2 and before cannot show sections, so JSS 2A and JSS 2B both appear as JSS 2. Restoring data needs a backup, which the free plan does not provide.
+- **Database:** migrations so far add indexes and an empty `section` on each class. Older code still runs after a rollback, but v1.2 and before cannot show sections, so JSS 2A and JSS 2B both appear as JSS 2. To get lost data back, see [Putting a backup back](#putting-a-backup-back).

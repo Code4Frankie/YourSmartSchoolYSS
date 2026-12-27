@@ -12,7 +12,7 @@ try {
   const result = await seedDemo(env);
   if (result.created) {
     console.log(`Demo school created. School: ${result.slug}. Accounts: ${result.accounts.join(', ')}.`);
-    console.log(`Password for both, shown only this once: ${result.password}`);
+    console.log(`Password for all of them, shown only this once: ${result.password}`);
   } else {
     console.log('The demo school already exists. Nothing changed.');
   }

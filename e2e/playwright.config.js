@@ -13,8 +13,8 @@ export default defineConfig({
     launchOptions: process.env.BROWSER_PATH ? { executablePath: process.env.BROWSER_PATH } : {},
   },
   projects: [
-    { name: 'phone', use: devices['Pixel 5'] },
-    { name: 'computer', use: devices['Desktop Chrome'], grep: /@wide/ },
+    { name: 'phone', use: devices['Pixel 5'], grepInvert: /@only-wide/ },
+    { name: 'computer', use: devices['Desktop Chrome'], grep: /@wide|@only-wide/ },
   ],
   // Needs the API's packages: run npm ci in api/ first.
   webServer: { command: 'node start.mjs', url: `http://localhost:${WEB_PORT}`, timeout: 120_000, reuseExistingServer: false },

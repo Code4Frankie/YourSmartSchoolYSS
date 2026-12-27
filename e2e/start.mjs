@@ -9,6 +9,7 @@ import { loadEnv } from '../api/src/config/env.js';
 import { createLogger } from '../api/src/config/logger.js';
 import { runMigrations } from '../api/src/migrations/index.js';
 import { User } from '../api/src/models/index.js';
+import { seedDemo } from '../api/src/services/demoService.js';
 import { hashPassword } from '../api/src/utils/passwords.js';
 import { serve } from '../web/dev-server.mjs';
 import { API_PORT, PASSWORD, PLATFORM_EMAIL, WEB_PORT } from './tests/helpers.js';
@@ -21,9 +22,11 @@ const env = loadEnv({
   JWT_SECRET: randomBytes(32).toString('hex'),
   CORS_ORIGINS: `http://localhost:${WEB_PORT}`,
   API_RATE_LIMIT_PER_MINUTE: '5000',
+  DEMO_MODE: 'true',
 });
 await connectDB(env.mongoUri);
 await runMigrations();
+await seedDemo(env, { password: PASSWORD });
 await User.create({ schoolId: null, email: PLATFORM_EMAIL, role: 'platform_admin', passwordHash: await hashPassword(PASSWORD) });
 createApp({ env, logger: createLogger('error') }).listen(API_PORT);
 await serve({

@@ -10,6 +10,20 @@ const showDay = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-G
   weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
 });
 
+/** Fetches the app with the new wording and opens this page again. */
+async function openNewVersion() {
+  const registration = await navigator.serviceWorker?.getRegistration();
+  await registration?.update().catch(() => {});
+  const coming = registration?.installing ?? registration?.waiting;
+  if (coming) {
+    await new Promise((done) => {
+      navigator.serviceWorker.addEventListener('controllerchange', done, { once: true });
+      setTimeout(done, 10_000);
+    });
+  }
+  window.location.reload();
+}
+
 /**
  * DRAFT wording, to be approved by a qualified person. When it changes, give
  * it a new version here and in api/src/services/parentService.js.
@@ -31,6 +45,7 @@ const decide = (child, decision, refresh) => async () => {
     await refresh();
   } catch (err) {
     say(err.message, 'bad');
+    if (err.errorCode === 'WORDING_CHANGED') await openNewVersion();
   }
 };
 

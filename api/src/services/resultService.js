@@ -35,16 +35,26 @@ export async function listSheets(schoolId, user, { term }) {
   const [classes, subjects, sheets, students] = await Promise.all([
     Class.find({ schoolId, _id: { $in: teaching.map((t) => t.classId) } }),
     Subject.find({ schoolId }).lean(),
-    ScoreSheet.find({ schoolId, yearId: year._id, term }).lean(),
+    // The database picks out who is complete, because sending every score of a
+    // school here takes most of the time.
+    ScoreSheet.aggregate([
+      { $match: { schoolId: year.schoolId, yearId: year._id, term, classId: { $in: teaching.map((t) => t.classId) } } },
+      { $project: {
+        classId: 1,
+        subjectId: 1,
+        locked: 1,
+        started: { $gt: [{ $size: '$scores' }, 0] },
+        complete: { $map: { input: { $filter: { input: '$scores', cond: { $not: [{ $in: [null, '$$this.values'] }] } } }, in: '$$this.studentId' } },
+      } },
+    ]),
     Student.find({ schoolId, status: 'active', classId: { $in: teaching.map((t) => t.classId) } }).select('classId').lean(),
   ]);
   const key = (x) => `${x.classId}|${x.subjectId}`;
   const classOf = new Map(classes.map((c) => [c.id, c.label]));
   const subjectOf = new Map(subjects.map((s) => [String(s._id), s.name]));
   const sheetOf = new Map(sheets.map((s) => [key(s), s]));
-  const present = (classId) => new Set(
-    students.filter((s) => String(s.classId) === String(classId)).map((s) => String(s._id)),
-  );
+  const presentIn = Map.groupBy(students, (s) => String(s.classId));
+  const present = (classId) => new Set((presentIn.get(String(classId)) ?? []).map((s) => String(s._id)));
   return {
     year: year.name,
     term,
@@ -57,9 +67,8 @@ export async function listSheets(schoolId, user, { term }) {
         subjectId: String(t.subjectId),
         subject: subjectOf.get(String(t.subjectId)),
         students: here.size,
-        complete: (sheet?.scores ?? [])
-          .filter((s) => here.has(String(s.studentId)) && gradeOf(sheet, s.values).total !== null).length,
-        started: Boolean(sheet?.scores.length),
+        complete: (sheet?.complete ?? []).filter((studentId) => here.has(String(studentId))).length,
+        started: Boolean(sheet?.started),
         locked: Boolean(sheet?.locked),
       };
     }).sort((a, b) => a.class.localeCompare(b.class, 'en', { numeric: true }) || a.subject.localeCompare(b.subject)),

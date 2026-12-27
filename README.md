@@ -7,7 +7,7 @@ One secure system that many Nigerian schools share to manage students, classes, 
 | `api/` | The API: Node.js, Express and Mongoose on MongoDB |
 | `web/` | The web app: plain HTML, CSS and JavaScript. `public/` holds the source, `configure.mjs` fills in the API address |
 | `e2e/` | Browser tests that drive the web app against the real API |
-| `docs/` | Runbook, privacy brief |
+| `docs/` | Runbook, privacy brief, launch checklist |
 | `context.md`, `requirements.md`, `constraints.md`, `decisions.md` | What we are building and why. Please keep these current |
 
 ## See it working, with invented data
@@ -84,6 +84,14 @@ npm test
 cd ..
 ```
 
+## Speed
+
+```bash
+npm --prefix api run speed
+```
+
+It fills a temporary database with 5 invented schools of 1,000 students each and measures the main pages. It takes several minutes and never touches your database. The last results are in [docs/LAUNCH.md](docs/LAUNCH.md).
+
 ## API
 
 Every route, field and role is listed in [`api/src/docs/openapi.yaml`](api/src/docs/openapi.yaml). A test fails if that file and the code disagree. To browse it, paste it into [editor.swagger.io](https://editor.swagger.io).
@@ -97,4 +105,4 @@ Every route, field and role is listed in [`api/src/docs/openapi.yaml`](api/src/d
 - **Audit:** a change and its audit entry are saved together, or not at all.
 - **Privacy:** logs and audit entries hold ids, field names and counts only.
 
-See [DEPLOY.md](DEPLOY.md) to put it online and [docs/OPERATIONS.md](docs/OPERATIONS.md) to run it.
+See [DEPLOY.md](DEPLOY.md) to put it online and [docs/OPERATIONS.md](docs/OPERATIONS.md) to run it, and [docs/LAUNCH.md](docs/LAUNCH.md) before the first real school.

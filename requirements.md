@@ -17,6 +17,8 @@ The phase order is the one approved on 2026-12-27. Items marked (Casmiah) copy s
 - Fees, invoices, recorded payments and receipts (v1.6). No online payment.
 - Lists of students, teachers and parents from a spreadsheet (CSV), and lists taken out (v1.7).
 - Screens made for a computer, for every role (v1.7).
+- Backup and restore, speed and accessibility checks, and a launch checklist (v1.8).
+- A page for visitors, with the logo turning as a welcome (v1.9).
 
 ## Proposed order
 0. Foundations and repair: done in v1.0
@@ -27,7 +29,7 @@ The phase order is the one approved on 2026-12-27. Items marked (Casmiah) copy s
 5. Parents and guardians: link and unlink parents to existing students, switch between children, announcements (Casmiah)
 6. Fees: invoices and recorded payments (Casmiah). No online payment
 7. CSV import and export
-8. Hardening and launch
+8. Hardening: done in v1.8. Launch waits for `docs/LAUNCH.md`
 
 ## Out of scope for launch [CONFIRM]
 - Online payments

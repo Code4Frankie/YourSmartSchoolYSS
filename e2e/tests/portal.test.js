@@ -43,7 +43,7 @@ const openRegister = async (page, school) => {
 
 test('a school is set up from nothing @wide', async ({ page, browser }, info) => {
   const slug = `new-school-${info.project.name}`;
-  await page.goto('/');
+  await page.goto('/#/sign-in');
   await checkPage(page, 'Sign in');
   await page.getByLabel('I manage the YourSmartSchool platform').check();
   await page.getByLabel('Email').fill(PLATFORM_EMAIL);
@@ -426,8 +426,7 @@ test('nothing from the API is kept in the offline file store', async ({ page }) 
   expect(kept.filter((url) => !url.startsWith(`http://localhost:${WEB_PORT}/`))).toEqual([]);
 });
 
-test('signing out from the top of a page asks first when marks are not saved @wide', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'a phone has Sign out on the account page only');
+test('signing out from the top of a page asks first when marks are not saved @only-wide', async ({ page }) => {
   const school = await makeSchool();
   await signIn(page, 'teacher@school.test', school.slug);
   await page.getByRole('link', { name: /Primary 4/ }).first().click();

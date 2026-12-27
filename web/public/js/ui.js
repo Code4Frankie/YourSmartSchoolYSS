@@ -7,6 +7,7 @@ export function h(tag, attributes, ...children) {
   for (const [name, value] of Object.entries(attributes ?? {})) {
     if (value === undefined || value === null || value === false) continue;
     if (name.startsWith('on')) element.addEventListener(name.slice(2), value);
+    else if (name === 'value' && tag === 'input') element.defaultValue = value; // so typing can be told apart later
     else if (['value', 'checked', 'disabled'].includes(name)) element[name] = value;
     else element.setAttribute(name, value === true ? '' : value);
   }

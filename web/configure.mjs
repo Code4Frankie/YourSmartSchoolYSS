@@ -16,7 +16,7 @@ export function checkApiUrl(value) {
   try {
     url = new URL(value);
   } catch {
-    throw new Error('Set API_URL to the address of the API, such as https://yss-api.onrender.com');
+    throw new Error('Set API_URL to the address of the API, such as https://yss-api.onrender.com. On Vercel: Settings > Environment Variables, then deploy again. See DEPLOY.md, step 6.');
   }
   const local = ['localhost', '127.0.0.1'].includes(url.hostname);
   if (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) throw new Error('API_URL must start with https://');
@@ -36,6 +36,8 @@ export function build({ apiUrl, out = join(here, 'dist') }) {
 
   const files = readdirSync(out, { recursive: true, withFileTypes: true })
     .filter((f) => f.isFile() && f.name !== 'sw.js')
+    // Pictures for visitors. Phones do not need them to work offline.
+    .filter((f) => relative(out, f.parentPath) !== 'welcome')
     .map((f) => relative(out, join(f.parentPath, f.name)).split(sep).join('/'))
     .sort();
   const version = createHash('sha256');
