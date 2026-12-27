@@ -7,6 +7,7 @@ import { attendanceRoutes } from './attendance.routes.js';
 import { authRoutes } from './auth.routes.js';
 import { classRoutes } from './class.routes.js';
 import { platformRoutes } from './platform.routes.js';
+import { resultRoutes } from './result.routes.js';
 import { schoolRoutes } from './school.routes.js';
 import { securityRoutes } from './security.routes.js';
 import { studentRoutes } from './student.routes.js';
@@ -27,6 +28,7 @@ export const routes = [
   ...classRoutes,
   ...studentRoutes,
   ...attendanceRoutes,
+  ...resultRoutes,
   ...securityRoutes,
 ];
 

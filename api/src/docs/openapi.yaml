@@ -357,6 +357,129 @@ paths:
         '200': { description: Updated class }
         '400': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /school/subjects:
+    get:
+      summary: List subjects
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      responses:
+        '200': { description: Done }
+    post:
+      summary: Add a subject
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [name], properties: { name: { type: string, maxLength: 60 } } } } } }
+      responses:
+        '201': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /school/subjects/{id}:
+    patch:
+      summary: Rename a subject
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [name], properties: { name: { type: string, maxLength: 60 } } } } } }
+      responses:
+        '200': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /school/classes/{id}/subjects:
+    get:
+      summary: Subjects a class takes, and who teaches them
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Done }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      summary: Replace a class's list of subjects
+      description: Scores already entered are kept.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [subjects], properties: { subjects: { type: array, items: { type: object, required: [subjectId, teacherId], properties: { subjectId: { type: string }, teacherId: { type: [string, 'null'] } } } } } } } } }
+      responses:
+        '200': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/grading:
+    get:
+      summary: How scores are made up
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      responses:
+        '200': { description: Done }
+    put:
+      summary: Change how scores are made up
+      description: Refused with 400 SCORES_EXIST once scores exist for the current term. showPosition can change at any time.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Grading' } } } }
+      responses:
+        '200': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+  /school/results:
+    get:
+      summary: Classes and subjects to enter scores for, with progress
+      description: Teachers see only what they teach.
+      x-roles: [school_admin, teacher]
+      parameters: [{ $ref: '#/components/parameters/School' }, { name: term, in: query, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+  /school/results/sheet:
+    get:
+      summary: Scores for one class, subject and term of the current year
+      x-roles: [school_admin, teacher]
+      parameters: [{ $ref: '#/components/parameters/School' }, { name: classId, in: query, required: true, schema: { type: string } }, { name: subjectId, in: query, required: true, schema: { type: string } }, { name: term, in: query, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      summary: Save scores
+      description: 'Answers 409 SCORES_CHANGED if someone saved since the last read, and 409 RESULTS_LOCKED if locked.'
+      x-roles: [school_admin, teacher]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [classId, subjectId, term, revision, scores], properties: { classId: { type: string }, subjectId: { type: string }, term: { type: integer, enum: [1, 2, 3] }, revision: { type: integer, description: From the last read }, scores: { type: array, items: { type: object, required: [studentId, values], properties: { studentId: { type: string }, values: { type: array, items: { type: [number, 'null'], description: Whole or half marks. null means not entered } } } } } } } } } }
+      responses:
+        '200': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /school/results/lock:
+    put:
+      summary: Lock or unlock results
+      description: Once every subject of a class is locked, its report cards are final and kept exactly as they are. Unlocking makes them drafts again.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [classId, term, locked], properties: { classId: { type: string }, subjectId: { type: string, description: Left out for every subject }, yearId: { type: string, description: 'For locking a closed year. It cannot be unlocked again' }, term: { type: integer, enum: [1, 2, 3] }, locked: { type: boolean } } } } } }
+      responses:
+        '200': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/reports:
+    get:
+      summary: Report cards for a class and term
+      description: Teachers see the class they are class teacher of, for the current year only.
+      x-roles: [school_admin, teacher]
+      parameters: [{ $ref: '#/components/parameters/School' }, { name: classId, in: query, required: true, schema: { type: string } }, { name: term, in: query, required: true, schema: { type: integer } }, { name: yearId, in: query, required: false, schema: { type: string } }]
+      responses:
+        '200': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/reports/remark:
+    put:
+      summary: Write a remark on a student's report card
+      description: The class teacher's and the school admin's remarks are kept apart.
+      x-roles: [school_admin, teacher]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [studentId, term, remark], properties: { studentId: { type: string }, term: { type: integer, enum: [1, 2, 3] }, remark: { type: string, maxLength: 300 } } } } } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /school/students:
     post:
       summary: Add a student
@@ -604,6 +727,14 @@ components:
               errorCode: { type: string }
               message: { type: string }
   schemas:
+    Grading:
+      type: object
+      additionalProperties: false
+      required: [parts, grades, showPosition]
+      properties:
+        parts: { type: array, minItems: 1, maxItems: 6, description: Must add up to 100, items: { type: object, properties: { name: { type: string }, max: { type: integer } } } }
+        grades: { type: array, minItems: 2, maxItems: 12, description: 'Highest first, and the last from 0', items: { type: object, properties: { from: { type: integer }, grade: { type: string }, remark: { type: string } } } }
+        showPosition: { type: boolean }
     Terms:
       type: array
       description: The three terms in order, inside the two calendar years of the name, without overlaps

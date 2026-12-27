@@ -2,6 +2,7 @@ import { call } from '../api.js';
 import {
   confirm, field, filled, form, fullName, h, heading, nameHeading, pager, say, showPassword, showTime, table, tag, today,
 } from '../ui.js';
+import { classSubjects } from './subjects.js';
 import { termName } from './years.js';
 
 const LEVELS = [['nursery', 'Nursery'], ['primary', 'Primary'], ['jss', 'Junior secondary (JSS)'], ['ss', 'Senior secondary (SS)']];
@@ -174,6 +175,7 @@ export async function classView({ params: [id], go }) {
     field('Name', 'name', { value: cls.name, maxlength: '60' }),
     field('Section (optional)', 'section', { value: cls.section, maxlength: '20', hint: 'For example A or Gold.' }),
     field('Level', 'level', { options: LEVELS, value: cls.level })),
+    await classSubjects(cls),
   ];
 }
 

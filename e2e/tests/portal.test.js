@@ -362,6 +362,22 @@ test('an ended session removes names and asks for a new sign-in', async ({ page 
   expect(await namesOnDevice(page)).toBe('[]');
 });
 
+test('someone about to be signed out is told in time to save', async ({ page }) => {
+  await page.clock.install();
+  const school = await makeSchool();
+  await openRegister(page, school);
+  await page.evaluate(() => {
+    const session = JSON.parse(localStorage.getItem('yss.session'));
+    const sessionEndsAt = new Date(Date.now() + 9 * 60_000).toISOString();
+    localStorage.setItem('yss.session', JSON.stringify({ ...session, sessionEndsAt }));
+  });
+  await page.clock.runFor(61_000);
+  const warning = page.getByText(/You will be signed out at .* Please save your work/);
+  await expect(warning).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(warning).toBeHidden();
+});
+
 test('a lost answer while renewing does not sign the person out', async ({ page }) => {
   const school = await makeSchool();
   await openRegister(page, school);

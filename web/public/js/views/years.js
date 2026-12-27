@@ -105,6 +105,10 @@ export async function startYearView({ params: [id], go }) {
       h('p', {}, h('a', { href: `#/years/${current.id}` }, 'It finished early: change its last day'))];
   }
 
+  const results = await Promise.all([1, 2, 3].map((term) => call('GET', '/school/results', { query: { term } })));
+  const open = results.flatMap(({ term, sheets }) => (
+    [...new Set(sheets.filter((s) => s.started && !s.locked).map((s) => s.class))].map((name) => `${name}, ${termName(term).toLowerCase()}`)));
+
   const rows = classes.map((cls) => {
     const selectId = uniqueId('next');
     const select = h('select', { id: selectId },
@@ -143,6 +147,10 @@ export async function startYearView({ params: [id], go }) {
 
   return [title,
     h('p', {}, `This closes ${current.name} and moves every class at once. Check each one, and open the list to tick any student who repeats.`),
+    open.length > 0 && h('div', { class: 'notice bad' },
+      h('p', {}, h('strong', {}, 'These results are not locked. '), `Once ${year.name} starts, their scores can no longer be corrected.`),
+      h('ul', {}, open.map((text) => h('li', {}, text))),
+      h('p', {}, h('a', { href: '#/results' }, 'Go to Results'))),
     form({
       label: `Start ${year.name}`,
       busy: 'Starting…',

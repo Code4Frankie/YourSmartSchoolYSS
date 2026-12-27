@@ -2,12 +2,14 @@ import { ApiError, OfflineError, onSignedOut } from './api.js';
 import { onWaitingChange, sendWaiting } from './registers.js';
 import { clearSession, hasExpiredSession, onOtherTab, readSession } from './session.js';
 import { clearLists, listWaiting } from './store.js';
-import { h, heading, say } from './ui.js';
+import { clearUnsaved, confirm, h, hasUnsaved, heading, say, showTime } from './ui.js';
 import { accountView, passwordView, signInView } from './views/account.js';
 import { classesForAttendance, registerView } from './views/attendance.js';
 import { schoolsView, schoolView } from './views/platform.js';
+import { reportsView, resultsView, sheetView } from './views/results.js';
 import { classesView, classView, homeView, studentsView, studentView, teachersView } from './views/school.js';
 import { alertsView, auditView } from './views/security.js';
+import { markingView, subjectsView, subjectView } from './views/subjects.js';
 import { startYearView, yearsView, yearView } from './views/years.js';
 
 const ADMIN = ['school_admin'];
@@ -24,6 +26,12 @@ const ROUTES = [
   [/^\/students\/(new|[0-9a-f]{24})$/, studentView, ADMIN],
   [/^\/classes$/, classesView, ADMIN],
   [/^\/classes\/([0-9a-f]{24})$/, classView, ADMIN],
+  [/^\/subjects$/, subjectsView, ADMIN],
+  [/^\/subjects\/([0-9a-f]{24})$/, subjectView, ADMIN],
+  [/^\/marking$/, markingView, ADMIN],
+  [/^\/results$/, resultsView, STAFF],
+  [/^\/results\/([0-9a-f]{24})\/([0-9a-f]{24})\/([123])$/, sheetView, STAFF],
+  [/^\/reports\/([0-9a-f]{24})\/([123])$/, reportsView, STAFF],
   [/^\/years$/, yearsView, ADMIN],
   [/^\/years\/([0-9a-f]{24})$/, yearView, ADMIN],
   [/^\/years\/([0-9a-f]{24})\/start$/, startYearView, ADMIN],
@@ -43,8 +51,8 @@ const HOME = { school_admin: homeView, teacher: homeView, platform_admin: school
 /** Menu entries. On a phone the ones after the fourth move under More. */
 const MENU = {
   school_admin: [['#/', 'Home'], ['#/students', 'Students'], ['#/classes', 'Classes'], ['#/attendance', 'Attendance'],
-    ['#/teachers', 'Teachers'], ['#/years', 'School year'], ['#/alerts', 'Security alerts'], ['#/audit', 'Audit log'], ['#/account', 'Your account']],
-  teacher: [['#/', 'Attendance'], ['#/account', 'Your account']],
+    ['#/results', 'Results'], ['#/subjects', 'Subjects'], ['#/teachers', 'Teachers'], ['#/years', 'School year'], ['#/alerts', 'Security alerts'], ['#/audit', 'Audit log'], ['#/account', 'Your account']],
+  teacher: [['#/', 'Attendance'], ['#/results', 'Results'], ['#/account', 'Your account']],
   platform_admin: [['#/', 'Schools'], ['#/alerts', 'Alerts'], ['#/audit', 'Audit log'], ['#/account', 'Your account']],
   parent: [['#/', 'Home'], ['#/account', 'Your account']],
 };
@@ -114,6 +122,7 @@ async function show({ keepPlace = false } = {}) {
   }
   if (turn !== shown) return; // the person has already moved on
 
+  clearUnsaved();
   const main = h('main', { id: 'main', tabindex: '-1' }, content);
   const inside = session && !session.user.mustChangePassword;
   app.replaceChildren(...(inside
@@ -126,6 +135,26 @@ async function show({ keepPlace = false } = {}) {
     main.querySelector('h1')?.focus();
   }
   shownHash = location.hash;
+}
+
+let asking = false;
+/** Moves to the new address, but asks first if something is not saved. */
+async function onAddress() {
+  if (!hasUnsaved()) {
+    await show();
+    return;
+  }
+  const next = location.hash;
+  history.pushState(null, '', shownHash || '#/');
+  if (asking) return;
+  asking = true;
+  const leaving = await confirm({
+    title: 'Leave without saving?', text: 'What you typed on this page has not been saved.', yes: 'Leave', no: 'Stay here',
+  });
+  asking = false;
+  if (!leaving) return;
+  clearUnsaved();
+  go(next);
 }
 
 /** The small note in the header while registers are waiting to be sent. */
@@ -158,9 +187,10 @@ async function start() {
     say('Please sign in again.', 'warn');
     await show();
   });
+  window.addEventListener('beforeunload', (event) => { if (hasUnsaved()) event.preventDefault(); });
   onOtherTab(() => location.reload());
   onWaitingChange(countWaiting);
-  window.addEventListener('hashchange', () => show());
+  window.addEventListener('hashchange', onAddress);
   // The address after # chooses the page, so this link moves there by hand.
   document.querySelector('.skip').addEventListener('click', (event) => {
     event.preventDefault();
@@ -168,7 +198,13 @@ async function start() {
   });
   window.addEventListener('online', sendIfWaiting);
   setInterval(sendIfWaiting, 30_000);
+  let warned = null;
   setInterval(async () => {
+    const ends = readSession()?.sessionEndsAt;
+    if (ends && ends !== warned && new Date(ends) - Date.now() < 10 * 60_000) {
+      warned = ends;
+      say(`You will be signed out at ${showTime(ends)}. Please save your work and sign in again.`, 'warn', { keep: true });
+    }
     if (!hasExpiredSession()) return;
     clearSession();
     await clearLists();

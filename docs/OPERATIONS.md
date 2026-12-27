@@ -70,6 +70,16 @@ It all happens together or not at all. There is no undo, so check with a second 
 
 If a teacher sees "That day is not in a school term", check the term dates.
 
+## Results and report cards
+
+1. Add subjects under **Subjects**, and check **Scores and grades** before the first scores of a term.
+2. Under **Classes**, open each class and choose its subjects and teachers.
+3. Teachers enter scores under **Results**.
+4. Lock each class when its results are final. Report cards then stop saying Draft.
+5. Open **Report cards** and print, or save as PDF.
+
+Unlocking is written to the audit log. If a parent questions a result, look there for who changed it and when.
+
 ## If a secret leaks
 
 1. **`JWT_SECRET`:** change it in Render. Everyone is signed out and signs in again.

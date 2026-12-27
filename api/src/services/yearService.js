@@ -21,6 +21,14 @@ export async function listYears(schoolId) {
   return years.map(yearSummary);
 }
 
+/** The term today is in, or the latest one that has started. Null without a year. */
+export async function currentTerm(schoolId, session = null) {
+  const year = await AcademicYear.findOne({ schoolId, status: 'current' }).session(session).lean();
+  if (!year) return null;
+  const today = schoolToday();
+  return { yearId: year._id, term: Math.max(1, year.terms.filter((t) => t.startsOn <= today).length) };
+}
+
 const termOn = (year, date) => year.terms.findIndex((t) => t.startsOn <= date && date <= t.endsOn) + 1 || null;
 
 /**
@@ -122,15 +130,16 @@ export async function updateTerms(context, schoolId, yearId, { terms }) {
   });
 }
 
-const waitForPlacements = (schoolId, session) => (
-  School.updateOne({ _id: schoolId }, { $inc: { placements: 1 } }, { session, timestamps: false })
+/** Makes changes that call this wait for each other, one school at a time. */
+export const waitTurn = (schoolId, session) => (
+  School.updateOne({ _id: schoolId }, { $inc: { turns: 1 } }, { session, timestamps: false })
 );
 
 /** Records which class a student is in for the current year, if there is one. */
 export async function placeStudent({ schoolId, _id: studentId, classId, status, isTest }, session) {
   // No class now does not erase the class they were in earlier this year.
   if (!classId || !IN_SCHOOL.includes(status)) return;
-  await waitForPlacements(schoolId, session);
+  await waitTurn(schoolId, session);
   const year = await AcademicYear.findOne({ schoolId, status: 'current' }).session(session).lean();
   if (!year) return;
   await Enrolment.updateOne(
@@ -161,7 +170,7 @@ export async function studentHistory(schoolId, studentId) {
  */
 export async function startYear(context, schoolId, yearId, { classes: plan, staying }) {
   return withAudit(context, async (session, audit) => {
-    await waitForPlacements(schoolId, session);
+    await waitTurn(schoolId, session);
     const next = await findYear(schoolId, yearId, session);
     if (next.status !== 'planned') throw badRequest('That school year has already started.');
     const current = await AcademicYear.findOne({ schoolId, status: 'current' }).session(session);

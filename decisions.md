@@ -53,3 +53,10 @@ Every new decision is added here with its date and reason.
 - Class teachers stay with the class, not the students, when a year starts. Change them under Classes.
 - Built without the product spec and architecture plan, which have not been sent yet.
 - When a year closes, its saved registers cannot be changed by anyone. A missing one can still be added, by a school admin or by the teacher who took that class's registers that year. Reason: a phone may have been offline when the year closed.
+
+## 2026-12-27: made while building phase 4 (tell me if you disagree)
+- Each school sets its own score parts and grades. Reason: schools mark differently, and Casmiah's way can be one school's settings.
+- New schools start with 20 + 20 + 60 and the WAEC grades. Reason: a common pattern in Nigeria, and easy to change.
+- Marking cannot change once a term has scores. Reason: one report card must not mix two ways of marking. Old results keep the marking they were made with.
+- Only an average of finished subjects is shown. A subject with a missing part has no total or grade.
+- Only the current year's results can be changed. Older report cards can be read by school admins only.

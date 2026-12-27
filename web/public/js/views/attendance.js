@@ -1,6 +1,6 @@
 import { discardRegister, keptStudents, loadClasses, loadRegister, saveRegister } from '../registers.js';
 import { listWaiting, readWaiting } from '../store.js';
-import { field, form, fullName, h, heading, say, showDate, table, tag, today, uniqueId } from '../ui.js';
+import { clearUnsaved, field, form, fullName, h, heading, say, setUnsaved, showDate, table, tag, today, uniqueId } from '../ui.js';
 import { termName } from './years.js';
 
 const MARKS = [['present', 'Present'], ['absent', 'Absent'], ['late', 'Late'], ['excused', 'Excused']];
@@ -57,14 +57,14 @@ export async function registerView({ session, params: [classId, date], go, refre
     const start = mine.get(student.id) ?? theirs.get(student.id) ?? {};
     const name = uniqueId('mark');
     const noteId = uniqueId('note');
-    const note = h('input', { type: 'text', id: noteId, maxlength: '255', value: start.note ?? '', autocomplete: 'off' });
+    const note = h('input', { type: 'text', id: noteId, maxlength: '255', value: start.note ?? '', autocomplete: 'off', oninput: () => setUnsaved(element, true) });
     const noteBox = h('div', { class: 'note', hidden: !start.note }, h('label', { for: noteId }, 'Note (no health details)'), note);
     const element = h('fieldset', { class: 'student' },
       h('legend', {}, fullName(student), ' ', h('span', { class: 'hint' }, student.admissionNo)),
       h('div', { class: 'marks' }, MARKS.map(([value, text]) => {
         const id = uniqueId('choice');
         return [
-          h('input', { type: 'radio', id, name, value, checked: start.status === value, onchange: count }),
+          h('input', { type: 'radio', id, name, value, checked: start.status === value, onchange: () => { setUnsaved(element, true); count(); } }),
           h('label', { for: id, class: value }, text),
         ];
       }),
@@ -103,6 +103,8 @@ export async function registerView({ session, params: [classId, date], go, refre
     const lastSeen = wasShown ? saved.version : waiting?.lastSeen ?? null;
     const records = rows.map((r) => ({ studentId: r.student.id, status: r.mark(), ...(r.note() && { note: r.note() }) }));
     const page = window.location.hash;
+    // From here on it is kept on the device, whatever happens to this page.
+    clearUnsaved();
     const { state } = await saveRegister({ userId, classId, date, records, lastSeen });
     // On a slow connection the teacher may already be marking another register.
     const stillHere = window.location.hash === page;
@@ -158,7 +160,7 @@ export async function registerView({ session, params: [classId, date], go, refre
     ...page,
     h('button', {
       type: 'button',
-      onclick: () => { rows.filter((r) => !r.mark()).forEach((r) => r.set('present')); count(); },
+      onclick: () => { rows.filter((r) => !r.mark()).forEach((r) => { r.set('present'); setUnsaved(r.element, true); }); count(); },
     }, 'Mark the rest present'),
     form({ label: 'Save register', submit: save }, rows.map((r) => r.element), totals),
   ];

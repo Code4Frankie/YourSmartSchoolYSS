@@ -15,11 +15,13 @@ export function h(tag, attributes, ...children) {
 }
 
 /** Tells the person something, on screen and to a screen reader. */
-export function say(message, kind = 'good') {
+/** Shows a short message. With `keep`, it stays until it is closed. */
+export function say(message, kind = 'good', { keep = false } = {}) {
   const box = document.getElementById('status');
-  box.replaceChildren(h('p', { class: `toast ${kind}` }, message));
+  const close = keep && h('button', { type: 'button', class: 'plain', onclick: () => box.replaceChildren() }, 'Close');
+  box.replaceChildren(h('p', { class: `toast ${kind}` }, message, ' ', close));
   clearTimeout(say.timer);
-  say.timer = setTimeout(() => box.replaceChildren(), 6000);
+  if (!keep) say.timer = setTimeout(() => box.replaceChildren(), 6000);
 }
 
 export const heading = (text, ...actions) => h('div', { class: 'heading' },
@@ -31,6 +33,15 @@ export function nameHeading(name, title) {
   element.firstChild.dataset.title = title;
   return element;
 }
+
+/**
+ * Parts of the page with typing that is not saved yet. A part that is no
+ * longer on the page does not count, so a slow save cannot affect the next one.
+ */
+const unsaved = new Set();
+export const setUnsaved = (part, value) => { unsaved[value ? 'add' : 'delete'](part); };
+export const clearUnsaved = () => unsaved.clear();
+export const hasUnsaved = () => [...unsaved].some((part) => part.isConnected);
 
 let nextId = 0;
 export const uniqueId = (name) => `${name}-${nextId += 1}`;

@@ -83,8 +83,12 @@ describe('Planning a year', () => {
     const other = await create(years.as, OLD);
     const [first] = (await t.call('GET', '/school/years', years.as)).body.years;
     const answers = await Promise.all([start(years.as, first.id), start(years.as, other.body.year.id)]);
-    expect(answers.map((r) => r.status).sort()).toEqual([200, 400]);
-    expect(await AcademicYear.countDocuments({ schoolId: years.school.id, status: 'current' })).toBe(1);
+    // The older year may start first and then make way, or be refused as too
+    // old. Either way the newer one starts, and is the only current one.
+    expect(answers[0].status).toBe(200);
+    expect([200, 400]).toContain(answers[1].status);
+    const current = await AcademicYear.find({ schoolId: years.school.id, status: 'current' });
+    expect(current.map((y) => y.id)).toEqual([first.id]);
   });
 });
 

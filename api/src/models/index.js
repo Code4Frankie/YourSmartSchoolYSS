@@ -4,6 +4,8 @@ export { User, ROLES } from './User.js';
 export { Class } from './Class.js';
 export { AcademicYear } from './AcademicYear.js';
 export { Enrolment } from './Enrolment.js';
+export { Subject, Teaching } from './Subject.js';
+export { FinalReports, ScoreSheet, TermRemark } from './ScoreSheet.js';
 export { Student, STUDENT_STATUSES } from './Student.js';
 export { Attendance } from './Attendance.js';
 export { Session } from './Session.js';

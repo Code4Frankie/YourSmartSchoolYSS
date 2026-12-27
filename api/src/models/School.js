@@ -13,9 +13,18 @@ const schoolSchema = new mongoose.Schema({
   status: { type: String, enum: ['trial', 'active', 'suspended', 'archived'], default: 'trial' },
   // Sessions from before this moment stay ended, even after a school reopens.
   sessionsValidFrom: { type: Date, default: null },
-  // Goes up each time a student is placed in a class or a year starts. It makes
-  // the two wait for each other, so no student is missed.
-  placements: { type: Number, default: undefined },
+  // Goes up with each change that must wait its turn, such as placing a student
+  // while a year starts, or a remark while results are locked.
+  turns: { type: Number, default: undefined },
+  // How scores are made up. Unset means the defaults in gradingService.
+  grading: {
+    type: new mongoose.Schema({
+      parts: [new mongoose.Schema({ name: String, max: Number }, { _id: false })],
+      grades: [new mongoose.Schema({ from: Number, grade: String, remark: String }, { _id: false })],
+      showPosition: Boolean,
+    }, { _id: false }),
+    default: undefined,
+  },
   plan: { type: String, default: 'free' },
 }, { timestamps: true });
 

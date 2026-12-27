@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.4 (2026-12-27): Phase 4, grades and report cards
+
+### Added
+- Subjects, chosen for each class, with the teacher who enters the scores.
+- Each school sets how a score is made up and its grade boundaries. New schools start with two tests of 20, an exam of 60, and the WAEC grades A1 to F9.
+- Scores for each class, subject and term. Half marks are allowed, and an empty score is not a zero. If two people change the same scores, the second is told and nothing is overwritten.
+- Report cards with totals, grades, average, position (optional), attendance, and remarks from the class teacher and the head. They print one to a page and say Draft until every subject is locked.
+- Locking by a school admin, for one subject or a whole class. Once every subject is locked, the cards are kept exactly as they are, even if a student moves, leaves or a new year starts. Only an admin can unlock them.
+
+### Checked
+- Independent security review, with two rounds of rechecks: 1 high, 6 medium and 10 low findings, all fixed. The high one was that locked report cards could change when a student moved class. No way was found to reach another school's data.
+- 448 API tests on real MongoDB 8.0 and 27 browser tests in Chrome pass.
+- Not run yet: the Docker image, GitHub Actions, Render and Vercel. iPhone and Firefox have not been tried.
+
+### Not included
+- A yearly average across the three terms, and grades for behaviour. Tell me if your schools need them.
+- Parents seeing results. That is phase 5.
+
+### Next: phase 5, parents
+Parent accounts linked to their children, switching between children, results and attendance for parents, announcements, consent records.
+
 ## v1.3 (2026-12-27): Phase 3, academic years, terms and sections
 
 ### Added
