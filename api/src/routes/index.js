@@ -11,6 +11,7 @@ import { schoolRoutes } from './school.routes.js';
 import { securityRoutes } from './security.routes.js';
 import { studentRoutes } from './student.routes.js';
 import { userRoutes } from './user.routes.js';
+import { yearRoutes } from './year.routes.js';
 
 /**
  * Every route in the API, as data. Each entry must either name its roles or
@@ -22,6 +23,7 @@ export const routes = [
   ...platformRoutes,
   ...schoolRoutes,
   ...userRoutes,
+  ...yearRoutes,
   ...classRoutes,
   ...studentRoutes,
   ...attendanceRoutes,

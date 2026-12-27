@@ -1,6 +1,7 @@
-import { discardRegister, loadClasses, loadRegister, saveRegister } from '../registers.js';
+import { discardRegister, keptStudents, loadClasses, loadRegister, saveRegister } from '../registers.js';
 import { listWaiting, readWaiting } from '../store.js';
-import { field, form, fullName, h, heading, say, showDate, tag, today, uniqueId } from '../ui.js';
+import { field, form, fullName, h, heading, say, showDate, table, tag, today, uniqueId } from '../ui.js';
+import { termName } from './years.js';
 
 const MARKS = [['present', 'Present'], ['absent', 'Absent'], ['late', 'Late'], ['excused', 'Excused']];
 
@@ -10,7 +11,7 @@ export async function classesForAttendance({ session }) {
   const userId = session.user.id;
   const { classes, fromDevice } = await loadClasses(userId);
   const waiting = await listWaiting(userId);
-  const nameOf = new Map(classes.map((c) => [c.id, c.name]));
+  const nameOf = new Map(classes.map((c) => [c.id, c.label]));
   return [
     heading('Attendance'),
     fromDevice && h('p', { class: 'notice' }, 'No connection. You can still take registers for classes you have opened on this device before.'),
@@ -24,7 +25,7 @@ export async function classesForAttendance({ session }) {
         ? 'You have no class yet. Ask your school office to make you a class teacher.'
         : 'There are no classes yet. Add one under Classes.')
       : h('ul', { class: 'cards' }, classes.map((c) => h('li', {}, h('a', { href: `#/attendance/${c.id}/${today()}` },
-        h('strong', {}, c.name), h('span', {}, "Take today's register"))))),
+        h('strong', {}, c.label), h('span', {}, "Take today's register"))))),
   ];
 }
 
@@ -34,10 +35,13 @@ export async function registerView({ session, params: [classId, date], go, refre
   try {
     register = await loadRegister(userId, classId, date);
   } catch (err) {
-    if (err.status !== 404 || !(await readWaiting(userId, classId, date))) throw err;
+    const stuck = err.status === 404 && await readWaiting(userId, classId, date);
+    if (!stuck) throw err;
+    const known = new Map((await keptStudents(userId, classId)).map((s) => [s.id, fullName(s)]));
     return [
       heading('This register cannot be sent'),
-      h('p', {}, `Your register for ${showDate(date)} is still on this device, but the class is no longer yours. Tell your school office, so they can take the register or give you the class back.`),
+      h('p', {}, `Your register for ${showDate(date)} is still on this device, but the class is no longer yours, or the school year is closed. Please give these marks to your school office before you remove it.`),
+      table('Your marks', ['Student', 'Mark'], stuck.records.map((r) => [known.get(r.studentId) ?? 'A student no longer in this class', describe(r)])),
       h('p', {}, h('button', {
         type: 'button', onclick: async () => { await discardRegister(userId, classId, date); go('#/attendance'); },
       }, 'Remove from this device')),
@@ -46,6 +50,7 @@ export async function registerView({ session, params: [classId, date], go, refre
   const { students, saved, savedIsKnown, waiting, fromDevice } = register;
   const theirs = new Map(saved.records.map((r) => [r.studentId, r]));
   const mine = new Map((waiting?.records ?? []).map((r) => [r.studentId, r]));
+  const day = saved.day ?? { state: 'open', canSave: true };
   const conflict = waiting?.problem?.code === 'REGISTER_CHANGED';
 
   const rows = students.map((student) => {
@@ -117,7 +122,7 @@ export async function registerView({ session, params: [classId, date], go, refre
 
   const page = [
     heading(register.class.name),
-    h('p', {}, showDate(date)),
+    h('p', {}, `${showDate(date)}${day.term ? `. ${termName(day.term)}, ${day.year}` : ''}`),
     field('Another day', 'date', {
       type: 'date', value: date, max: today(),
       onchange: (e) => { if (e.target.value && e.target.value <= today()) go(`#/attendance/${classId}/${e.target.value}`); },
@@ -133,6 +138,19 @@ export async function registerView({ session, params: [classId, date], go, refre
       h('p', {}, conflict ? 'Save again to use your marks, or keep the ones the school has.' : 'Check the class list, then save again.'),
       h('button', { type: 'button', onclick: discard }, conflict ? 'Keep what the school has' : 'Remove from this device')),
   ];
+  if (day.state === 'past' && day.canSave) {
+    page.push(h('p', { class: 'notice' }, 'This day is in an earlier school year and has no register. You can add one, but not change it afterwards.'));
+  }
+  if (!day.canSave) {
+    return [
+      ...page,
+      h('p', { class: 'notice' }, day.state === 'past'
+        ? 'This day is before the current school year. You can look at its register but not change it.'
+        : 'This day is not in a school term, so no register is needed.'),
+      saved.records.length > 0 && table('Register', ['Student', 'Mark'], students
+        .filter((s) => theirs.has(s.id)).map((s) => [fullName(s), describe(theirs.get(s.id))])),
+    ];
+  }
   if (rows.length === 0) return [...page, h('p', { class: 'empty' }, 'There are no active students in this class.')];
 
   count();

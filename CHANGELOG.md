@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.3 (2026-12-27): Phase 3, academic years, terms and sections
+
+### Added
+- School years, such as 2026/2027, each with three terms. One year is current at a time.
+- Sections: JSS 2A and JSS 2B, or Primary 4 Gold. Classes can be renamed.
+- Starting a new year moves every class at once: to the next class, staying, or leaving the school. The app suggests the next class when it is clear, and students who repeat can be ticked.
+- Each student's page shows their class in every year.
+
+### Changed
+- Once a school year has started, registers can be taken only on days in term. Schools without a year work as before.
+- Registers from before the current year can be read by school admins, not changed. A phone that was offline when the year closed can still send a register that is missing. Teachers can no longer open them, because the class held different children then.
+
+### Checked
+- Independent security review: no high, 3 medium and 3 low findings, all fixed and checked again by the reviewer. No way was found to read or move another school's data.
+- 360 API tests on real MongoDB 8.0 and 24 browser tests in Chrome pass.
+- Not run yet: the Docker image, GitHub Actions, Render and Vercel. iPhone and Firefox have not been tried.
+
+### Not included
+- Undoing the start of a year. Mistakes are corrected student by student.
+
+### Next: phase 4, grades and report cards
+Subjects, scores, report cards, and locking of results by an admin.
+
 ## v1.2 (2026-12-27): Phase 2, school web portal
 
 ### Added

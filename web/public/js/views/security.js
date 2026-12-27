@@ -18,6 +18,10 @@ const ACTIONS = {
   'student.updated': 'Student changed',
   'class.created': 'Class added',
   'class.teacher_changed': 'Class teacher changed',
+  'class.updated': 'Class renamed',
+  'year.created': 'School year added',
+  'year.updated': 'Term dates changed',
+  'year.started': 'School year started',
   'attendance.recorded': 'Register saved',
   'school.created': 'School created',
   'school.trial': 'School set to trial',
@@ -29,6 +33,7 @@ const ACTIONS = {
 const FIELDS = {
   firstName: 'first name', lastName: 'last name', dateOfBirth: 'date of birth', gender: 'gender', classId: 'class',
   guardianName: "guardian's name", guardianPhone: "guardian's phone", status: 'status', classTeacherId: 'class teacher',
+  name: 'name', section: 'section', level: 'level', terms: 'term dates',
 };
 const ROLES = { platform_admin: 'Platform admin', school_admin: 'School admin', teacher: 'Teacher', parent: 'Parent' };
 const ALERTS = {
@@ -42,7 +47,7 @@ const ALERTS = {
 function details(entry) {
   const parts = [];
   if (entry.changedFields.length > 0) parts.push(`Changed: ${entry.changedFields.map((f) => FIELDS[f] ?? f).join(', ')}`);
-  if (entry.action === 'attendance.recorded') parts.push(`${entry.count} students`);
+  if (['attendance.recorded', 'year.started'].includes(entry.action)) parts.push(`${entry.count} students`);
   if (entry.entity?.type === 'Student') parts.push(h('a', { href: `#/students/${entry.entity.id}` }, 'Open student'));
   return parts.length > 0 ? parts.flatMap((p, i) => (i ? ['. ', p] : [p])) : '';
 }

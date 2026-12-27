@@ -1,5 +1,6 @@
 import { auditContext } from '../middleware/requestContext.js';
 import * as studentService from '../services/studentService.js';
+import { studentHistory } from '../services/yearService.js';
 import { idParams } from '../validators/common.js';
 import { createStudentBody, listStudentsQuery, updateStudentBody } from '../validators/student.validator.js';
 
@@ -31,7 +32,8 @@ export const studentRoutes = [
     roles,
     validate: { params: idParams },
     async handler(req, res) {
-      res.json({ student: await studentService.getStudent(req.user.schoolId, req.valid.params.id) });
+      const student = await studentService.getStudent(req.user.schoolId, req.valid.params.id);
+      res.json({ student, history: await studentHistory(req.user.schoolId, student._id) });
     },
   },
   {

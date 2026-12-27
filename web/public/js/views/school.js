@@ -2,6 +2,7 @@ import { call } from '../api.js';
 import {
   confirm, field, filled, form, fullName, h, heading, nameHeading, pager, say, showPassword, showTime, table, tag, today,
 } from '../ui.js';
+import { termName } from './years.js';
 
 const LEVELS = [['nursery', 'Nursery'], ['primary', 'Primary'], ['jss', 'Junior secondary (JSS)'], ['ss', 'Senior secondary (SS)']];
 const levelName = Object.fromEntries(LEVELS);
@@ -9,16 +10,18 @@ const STATUSES = [['active', 'Active'], ['graduated', 'Graduated'], ['transferre
 const statusName = Object.fromEntries(STATUSES);
 
 const loadClasses = async () => (await call('GET', '/school/classes')).classes;
-const classOptions = (classes, first) => [['', first], ...classes.map((c) => [c.id, c.name])];
+const classOptions = (classes, first) => [['', first], ...classes.map((c) => [c.id, c.label])];
 
 export async function homeView({ session }) {
   if (session.user.role === 'teacher') return (await import('./attendance.js')).classesForAttendance({ session });
-  const [{ stats, school }, { total: open }] = await Promise.all([
+  const [{ stats, school, today: day }, { total: open }] = await Promise.all([
     call('GET', '/school/dashboard'), call('GET', '/school/alerts', { query: { status: 'open', limit: 1 } }),
   ]);
   const number = (value, label, href) => h('li', {}, h('a', { href }, h('strong', {}, String(value)), h('span', {}, label)));
   return [
     heading(school.name),
+    day.year && h('p', {}, `${day.term ? `${termName(day.term)}, ` : 'Not in term. '}${day.year}`),
+    !day.year && stats.classes > 0 && h('p', { class: 'notice' }, h('a', { href: '#/years' }, 'Set up your school year and its terms')),
     open > 0 && h('p', { class: 'notice bad' }, h('a', { href: '#/alerts' }, open === 1 ? 'There is 1 security alert to look at' : `There are ${open} security alerts to look at`)),
     h('ul', { class: 'cards numbers' },
       number(stats.students, 'active students', '#/students'),
@@ -29,7 +32,8 @@ export async function homeView({ session }) {
       h('ol', {},
         h('li', {}, h('a', { href: '#/teachers' }, 'Add your teachers')),
         h('li', {}, h('a', { href: '#/classes' }, 'Add your classes and choose class teachers')),
-        h('li', {}, h('a', { href: '#/students' }, 'Add your students')))),
+        h('li', {}, h('a', { href: '#/students' }, 'Add your students')),
+        h('li', {}, h('a', { href: '#/years' }, 'Set up your school year')))),
   ];
 }
 
@@ -45,7 +49,7 @@ export async function studentsView({ session, query, go }) {
   const [classes, result] = await Promise.all([
     loadClasses(), call('GET', '/school/students', { query: { ...filters, search, page, limit: 25 } }),
   ]);
-  const nameOf = new Map(classes.map((c) => [c.id, c.name]));
+  const nameOf = new Map(classes.map((c) => [c.id, c.label]));
   const link = (changes) => `#/students?${new URLSearchParams({ ...filters, ...changes })}`;
   return [
     heading('Students', h('a', { class: 'button primary', href: '#/students/new' }, 'Add student')),
@@ -70,8 +74,8 @@ export async function studentsView({ session, query, go }) {
 
 export async function studentView({ params: [id], go }) {
   const isNew = id === 'new';
-  const [classes, student] = await Promise.all([
-    loadClasses(), isNew ? {} : call('GET', `/school/students/${id}`).then((r) => r.student),
+  const [classes, { student, history }] = await Promise.all([
+    loadClasses(), isNew ? { student: {}, history: [] } : call('GET', `/school/students/${id}`),
   ]);
   const birth = student.dateOfBirth?.slice(0, 10) ?? '';
   return [
@@ -108,7 +112,10 @@ export async function studentView({ params: [id], go }) {
     field('Gender (optional)', 'gender', { value: student.gender ?? '', options: [['', 'Not given'], ['female', 'Female'], ['male', 'Male']] }),
     field("Parent or guardian's name (optional)", 'guardianName', { value: student.guardianName ?? '', maxlength: '120' }),
     field("Parent or guardian's phone (optional)", 'guardianPhone', { type: 'tel', value: student.guardianPhone ?? '', maxlength: '20' }),
-    !isNew && field('Status', 'status', { value: student.status, options: STATUSES })),
+    !isNew && field('Status', 'status', { value: student.status, options: STATUSES, hint: 'If a student comes back, check their class too.' })),
+    history.length > 0 && h('section', {},
+      h('h2', {}, 'Classes by year'),
+      h('ul', {}, history.map((e) => h('li', {}, `${e.year}: ${e.class}`)))),
   ];
 }
 
@@ -116,11 +123,11 @@ export async function classesView({ refresh }) {
   const [classes, { teachers }] = await Promise.all([loadClasses(), call('GET', '/school/users/teachers')]);
   const active = teachers.filter((t) => t.status === 'active');
   const choose = (cls) => h('select', {
-    'aria-label': `Class teacher for ${cls.name}`,
+    'aria-label': `Class teacher for ${cls.label}`,
     onchange: async (event) => {
       try {
         await call('PATCH', `/school/classes/${cls.id}/teacher`, { body: { teacherId: event.target.value || null } });
-        say(`Class teacher for ${cls.name} saved.`);
+        say(`Class teacher for ${cls.label} saved.`);
       } catch (err) {
         say(err.message, 'bad');
         await refresh();
@@ -131,7 +138,7 @@ export async function classesView({ refresh }) {
   return [
     heading('Classes'),
     table('Classes', ['Class', 'Level', 'Class teacher', 'Register'], classes.map((c) => [
-      h('strong', {}, c.name), levelName[c.level], choose(c), h('a', { href: `#/attendance/${c.id}/${today()}` }, "Today's register"),
+      h('a', { href: `#/classes/${c.id}`, 'aria-label': `Change ${c.label}` }, h('strong', {}, c.label)), levelName[c.level], choose(c), h('a', { href: `#/attendance/${c.id}/${today()}` }, "Today's register"),
     ])),
     h('section', { class: 'panel' },
       h('h2', {}, 'Add a class'),
@@ -144,7 +151,29 @@ export async function classesView({ refresh }) {
         },
       },
       field('Name', 'name', { hint: 'For example Primary 4 or JSS 2.', maxlength: '60' }),
+      field('Section (optional)', 'section', { hint: 'Only if there is more than one, for example A or Gold.', maxlength: '20' }),
       field('Level', 'level', { options: LEVELS, value: 'primary' }))),
+  ];
+}
+
+export async function classView({ params: [id], go }) {
+  const cls = (await loadClasses()).find((c) => c.id === id);
+  if (!cls) return [heading('Class'), h('p', {}, 'We could not find that class.')];
+  return [
+    heading(cls.label),
+    form({
+      label: 'Save changes',
+      cancel: '#/classes',
+      submit: async ({ name, section, level }) => {
+        if (!name.trim()) throw new Error('Please enter a name.');
+        await call('PATCH', `/school/classes/${id}`, { body: { name: name.trim(), section: section.trim(), level } });
+        say('Class saved.');
+        go('#/classes');
+      },
+    },
+    field('Name', 'name', { value: cls.name, maxlength: '60' }),
+    field('Section (optional)', 'section', { value: cls.section, maxlength: '20', hint: 'For example A or Gold.' }),
+    field('Level', 'level', { options: LEVELS, value: cls.level })),
   ];
 }
 

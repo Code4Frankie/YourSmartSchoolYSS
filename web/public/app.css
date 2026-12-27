@@ -68,6 +68,11 @@ form { margin-bottom: 1.5rem; }
 .problem, .notice.bad { border-color: var(--bad); background: var(--bad-page); }
 .notice { border-color: var(--gold); background: var(--warn-page); }
 .panel { padding: 1rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); margin-bottom: 1rem; }
+.term { margin: 0 0 1rem; padding: 0; border: 0; }
+.term legend { padding: 0 0 .25rem; font-weight: 700; }
+.term .field { margin-bottom: .5rem; }
+details { margin-top: .75rem; }
+summary { padding: .5rem 0; color: var(--link); cursor: pointer; }
 .empty { padding: 1.5rem 0; color: var(--soft); }
 
 .cards { display: grid; gap: .75rem; padding: 0; margin: 0 0 1.5rem; list-style: none; }
@@ -126,6 +131,7 @@ dialog::backdrop { background: rgb(10 20 40 / .6); }
   .menu .phone-only { display: none; }
   main { padding-top: 1.75rem; }
   .filters { grid-template-columns: repeat(3, 1fr); }
+  .term { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
   .cards { grid-template-columns: repeat(3, 1fr); }
   .cards.wide { grid-template-columns: 1fr; }
   .panel form { max-width: 32rem; }

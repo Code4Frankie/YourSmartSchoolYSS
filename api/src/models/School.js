@@ -13,6 +13,9 @@ const schoolSchema = new mongoose.Schema({
   status: { type: String, enum: ['trial', 'active', 'suspended', 'archived'], default: 'trial' },
   // Sessions from before this moment stay ended, even after a school reopens.
   sessionsValidFrom: { type: Date, default: null },
+  // Goes up each time a student is placed in a class or a year starts. It makes
+  // the two wait for each other, so no student is missed.
+  placements: { type: Number, default: undefined },
   plan: { type: String, default: 'free' },
 }, { timestamps: true });
 

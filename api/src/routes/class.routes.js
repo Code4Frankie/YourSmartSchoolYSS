@@ -1,6 +1,8 @@
 import { auditContext } from '../middleware/requestContext.js';
 import * as classService from '../services/classService.js';
-import { assignTeacherBody, createClassBody } from '../validators/class.validator.js';
+import {
+  assignTeacherBody, classStudentsQuery, createClassBody, updateClassBody,
+} from '../validators/class.validator.js';
 import { idParams } from '../validators/common.js';
 
 export const classRoutes = [
@@ -26,9 +28,22 @@ export const classRoutes = [
     method: 'GET',
     path: '/school/classes/:id/students',
     roles: ['school_admin', 'teacher'],
-    validate: { params: idParams },
+    validate: { params: idParams, query: classStudentsQuery },
     async handler(req, res) {
-      res.json(await classService.listClassStudents(req.user.schoolId, req.user, req.valid.params.id));
+      const { params, query } = req.valid;
+      res.json(await classService.listClassStudents(req.user.schoolId, req.user, params.id, query.date));
+    },
+  },
+  {
+    method: 'PATCH',
+    path: '/school/classes/:id',
+    roles: ['school_admin'],
+    validate: { params: idParams, body: updateClassBody },
+    async handler(req, res) {
+      const cls = await classService.updateClass(
+        auditContext(req), req.user.schoolId, req.valid.params.id, req.valid.body,
+      );
+      res.json({ class: cls });
     },
   },
   {

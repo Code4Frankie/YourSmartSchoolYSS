@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | Students | Name, admission number, date of birth, gender, class, status | To run the register |
 | Guardians | Name and phone number on the student's record | To contact the family |
+| Class history | Which class a student was in each school year | To understand old registers and results |
 | Attendance | Present, absent, late or excused, with an optional note | Daily register |
 | Staff | Name, email, scrambled password, time of last sign-in | To sign in |
 | Sessions | Which account, start and end times. Removed when they run out | To stay signed in safely |

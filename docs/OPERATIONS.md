@@ -57,6 +57,19 @@ Teachers: **Teachers** > Suspend. School admins and whole schools: **Schools** >
 - Signing out with unsent registers loses them. The app warns first.
 - If a phone is lost, reset the teacher's password. That signs the phone out.
 
+## The end of a school year
+
+A school admin does this under **School year**.
+
+1. Add the next year with its three terms. Dates can change later, until the year closes.
+2. After the last day of the old year, press **Start**. If the year finished early, change its last day first.
+3. Choose where each class goes, and tick students who repeat.
+4. Change class teachers under **Classes**.
+
+It all happens together or not at all. There is no undo, so check with a second person. A student in the wrong class is corrected on their own page.
+
+If a teacher sees "That day is not in a school term", check the term dates.
+
 ## If a secret leaks
 
 1. **`JWT_SECRET`:** change it in Render. Everyone is signed out and signs in again.

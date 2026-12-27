@@ -2,6 +2,7 @@ import { Class, Student } from '../models/index.js';
 import { badRequest, conflict, isDuplicateKey, notFound } from '../utils/errors.js';
 import { containing } from '../utils/text.js';
 import { withAudit } from './auditService.js';
+import { placeStudent } from './yearService.js';
 
 /**
  * Every function takes schoolId and uses it in every query. That is the
@@ -21,6 +22,7 @@ export async function createStudent(context, schoolId, data) {
     return await withAudit(context, async (session, audit) => {
       await checkClass(schoolId, data.classId, session);
       const [student] = await Student.create([{ ...data, schoolId, isTest: context.isTest }], { session });
+      await placeStudent(student, session);
       await audit({ action: 'student.created', entity: 'Student', entityId: student._id });
       return student;
     });
@@ -64,6 +66,8 @@ export async function updateStudent(context, schoolId, studentId, updates) {
       { $set: updates },
       { returnDocument: 'after', runValidators: true, session },
     );
+    // A student who comes back counts as placed too.
+    if ('classId' in updates || 'status' in updates) await placeStudent(student, session);
     await audit({
       action: 'student.updated', entity: 'Student', entityId: student._id, changedFields: Object.keys(updates),
     });

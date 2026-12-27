@@ -1,4 +1,5 @@
 import { call, OfflineError, signedInAs } from './api.js';
+import { today } from './ui.js';
 import * as store from './store.js';
 
 /**
@@ -12,11 +13,11 @@ export const onWaitingChange = (callback) => { listeners.add(callback); return (
 const changed = () => listeners.forEach((callback) => callback());
 
 /** Reads from the API and keeps a copy, or uses the copy when offline. */
-async function readThrough(userId, name, path, query) {
+async function readThrough(userId, name, path, query, { keep = true } = {}) {
   try {
     const value = await call('GET', path, { query, as: userId });
     // The person may have signed out while this was loading.
-    if (signedInAs() === userId) await store.saveList(userId, name, value);
+    if (keep && signedInAs() === userId) await store.saveList(userId, name, value);
     return { ...value, fromDevice: false };
   } catch (err) {
     if (!(err instanceof OfflineError)) throw err;
@@ -28,9 +29,14 @@ async function readThrough(userId, name, path, query) {
 
 export const loadClasses = (userId) => readThrough(userId, 'classes', '/school/classes');
 
+/** The class list last kept on this device, or an empty one. */
+export const keptStudents = async (userId, classId) => (
+  (await store.readList(userId, `students|${classId}`))?.students ?? []
+);
+
 /** The class list, what the API has saved for the day, and what is waiting here. */
 export async function loadRegister(userId, classId, date) {
-  const list = await readThrough(userId, `students|${classId}`, `/school/classes/${classId}/students`);
+  const list = await readThrough(userId, `students|${classId}`, `/school/classes/${classId}/students`, { date }, { keep: date === today() });
   let saved = { records: [], version: null };
   let savedIsKnown = true;
   try {

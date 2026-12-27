@@ -14,7 +14,9 @@ const PROBLEMS = {
   'object.min': 'is empty',
   'array.min': 'needs at least one entry',
   'array.max': 'has too many entries',
-  'array.unique': 'lists the same person twice',
+  'array.unique': 'lists the same one twice',
+  'array.length': 'must have three entries',
+  'year.name': 'must be two years in a row, such as 2026/2027',
   'number.min': 'is too small',
   'number.max': 'is too large',
   'id.invalid': 'is not valid',
@@ -38,6 +40,9 @@ export const id = () => Joi.string().custom((value, helpers) => (
 
 const realDate = (value, helpers) => (isRealDate(value) ? value : helpers.error('date.real'));
 const notFuture = (value, helpers) => (value <= schoolToday() ? value : helpers.error('date.future'));
+
+/** YYYY-MM-DD, and a day that exists. */
+export const anyDate = () => Joi.string().custom(realDate);
 
 /** YYYY-MM-DD, real, and not after today in Nigeria. */
 export const pastDate = () => Joi.string().custom(realDate).custom(notFuture);

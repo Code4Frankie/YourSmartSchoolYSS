@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { checkPage } from './checks.js';
 import { api, fillSignIn, makeSchool, PASSWORD, PLATFORM_EMAIL, signIn } from './helpers.js';
 
 const problems = [];
@@ -10,15 +10,6 @@ test.beforeEach(({ context }) => {
 });
 test.afterEach(() => { expect(problems).toEqual([]); });
 
-/** Accessible, and nothing wider than the screen. */
-async function checkPage(page, title) {
-  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.map((v) => `${title}: ${v.id} ${v.nodes[0].html}`)).toEqual([]);
-  const tooWide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(tooWide, `${title} scrolls sideways`).toBeLessThanOrEqual(0);
-  await picture(page, title.replaceAll(' ', '-'));
-}
 const temporaryPassword = async (page) => {
   const password = await page.locator('dialog .password').textContent();
   await page.getByRole('button', { name: 'I have written it down' }).click();
@@ -38,7 +29,6 @@ const namesOnDevice = (page) => page.evaluate(() => new Promise((done) => {
     all.onsuccess = () => { open.result.close(); done(JSON.stringify(all.result)); };
   };
 }));
-const picture = (page, name) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${test.info().project.name}-${name}.png` });
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date());
 const savedMarks = async (school) => {
   const { records } = await api('GET', `/school/attendance?classId=${school.cls.id}&date=${today()}`, school.admin);
@@ -239,6 +229,7 @@ test('a register for a class that has moved to someone else can be seen and remo
   await expect(page.getByText('Needs you to look', { exact: true })).toBeVisible();
   await page.getByRole('region', { name: 'Registers on this device' }).getByRole('link').click();
   await checkPage(page, 'This register cannot be sent');
+  await expect(page.getByRole('row', { name: /Bravo, Test/ })).toContainText('present');
   await page.getByRole('button', { name: 'Remove from this device' }).click();
   await expect(page.getByRole('link', { name: '1 not sent' })).toBeHidden();
 });

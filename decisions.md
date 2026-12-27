@@ -45,3 +45,11 @@ Every new decision is added here with its date and reason.
 - When two registers clash, the person who saved last sees both and chooses. Reason: no attendance should disappear silently.
 - A student's name never appears in the page title or address. Reason: both stay in the browser's history.
 - No logo yet. The app shows the name in plain text until you send the YSS logo files.
+
+## 2026-12-27: made while building phase 3 (tell me if you disagree)
+- Every school year has exactly three terms. Reason: that is how Nigerian schools run.
+- A year can start only after the last day of the one before. Reason: it closes the old registers, so it should not happen by accident.
+- Suspended students move up with their class. Reason: they are still in the school.
+- Class teachers stay with the class, not the students, when a year starts. Change them under Classes.
+- Built without the product spec and architecture plan, which have not been sent yet.
+- When a year closes, its saved registers cannot be changed by anyone. A missing one can still be added, by a school admin or by the teacher who took that class's registers that year. Reason: a phone may have been offline when the year closed.

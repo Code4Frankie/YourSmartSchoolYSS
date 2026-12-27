@@ -97,4 +97,4 @@ When `API_URL` changes, deploy the web app again. Check that Vercel's plan terms
   git revert BAD_COMMIT && git push
   ```
 - **Web:** Vercel > Deployments > last good one > Promote to Production.
-- **Database:** migrations only add indexes so far, so older code still works. Restoring data needs a backup, which the free plan does not provide.
+- **Database:** migrations so far add indexes and an empty `section` on each class. Older code still runs after a rollback, but v1.2 and before cannot show sections, so JSS 2A and JSS 2B both appear as JSS 2. Restoring data needs a backup, which the free plan does not provide.

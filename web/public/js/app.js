@@ -6,8 +6,9 @@ import { h, heading, say } from './ui.js';
 import { accountView, passwordView, signInView } from './views/account.js';
 import { classesForAttendance, registerView } from './views/attendance.js';
 import { schoolsView, schoolView } from './views/platform.js';
-import { classesView, homeView, studentsView, studentView, teachersView } from './views/school.js';
+import { classesView, classView, homeView, studentsView, studentView, teachersView } from './views/school.js';
 import { alertsView, auditView } from './views/security.js';
+import { startYearView, yearsView, yearView } from './views/years.js';
 
 const ADMIN = ['school_admin'];
 const STAFF = ['school_admin', 'teacher'];
@@ -22,6 +23,10 @@ const ROUTES = [
   [/^\/students$/, studentsView, ADMIN],
   [/^\/students\/(new|[0-9a-f]{24})$/, studentView, ADMIN],
   [/^\/classes$/, classesView, ADMIN],
+  [/^\/classes\/([0-9a-f]{24})$/, classView, ADMIN],
+  [/^\/years$/, yearsView, ADMIN],
+  [/^\/years\/([0-9a-f]{24})$/, yearView, ADMIN],
+  [/^\/years\/([0-9a-f]{24})\/start$/, startYearView, ADMIN],
   [/^\/teachers$/, teachersView, ADMIN],
   [/^\/attendance$/, classesForAttendance, STAFF],
   [/^\/attendance\/([0-9a-f]{24})\/(\d{4}-\d{2}-\d{2})$/, registerView, STAFF],
@@ -38,7 +43,7 @@ const HOME = { school_admin: homeView, teacher: homeView, platform_admin: school
 /** Menu entries. On a phone the ones after the fourth move under More. */
 const MENU = {
   school_admin: [['#/', 'Home'], ['#/students', 'Students'], ['#/classes', 'Classes'], ['#/attendance', 'Attendance'],
-    ['#/teachers', 'Teachers'], ['#/alerts', 'Security alerts'], ['#/audit', 'Audit log'], ['#/account', 'Your account']],
+    ['#/teachers', 'Teachers'], ['#/years', 'School year'], ['#/alerts', 'Security alerts'], ['#/audit', 'Audit log'], ['#/account', 'Your account']],
   teacher: [['#/', 'Attendance'], ['#/account', 'Your account']],
   platform_admin: [['#/', 'Schools'], ['#/alerts', 'Alerts'], ['#/audit', 'Audit log'], ['#/account', 'Your account']],
   parent: [['#/', 'Home'], ['#/account', 'Your account']],

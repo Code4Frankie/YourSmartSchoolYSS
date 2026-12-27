@@ -231,6 +231,56 @@ paths:
       parameters: [{ $ref: '#/components/parameters/School' }]
       responses:
         '200': { description: Teachers }
+  /school/years:
+    get:
+      summary: List school years with their three terms
+      x-roles: [school_admin, teacher]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      responses:
+        '200': { description: 'Years, newest first' }
+    post:
+      summary: Plan a school year
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [name, terms], properties: { name: { type: string, example: '2026/2027' }, terms: { $ref: '#/components/schemas/Terms' } } }
+      responses:
+        '201': { description: Planned year }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /school/years/{id}:
+    patch:
+      summary: Change term dates
+      description: A closed year cannot be changed.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [terms], properties: { terms: { $ref: '#/components/schemas/Terms' } } }
+      responses:
+        '200': { description: Changed year }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/years/{id}/start:
+    post:
+      summary: Close the current year and start this one
+      description: Every class with students needs an entry, except when the first year starts. Students in staying repeat their class. Graduates leave their class and get the status graduated.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartYear' }
+      responses:
+        '200': { description: 'The year, with how many students moved, stayed and graduated' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /school/classes:
     post:
       summary: Create a class
@@ -246,6 +296,7 @@ paths:
               required: [name, level]
               properties:
                 name: { type: string, maxLength: 60 }
+                section: { type: string, maxLength: 20, description: 'Such as A. Shown as JSS 2A' }
                 level: { type: string, enum: [nursery, primary, jss, ss] }
       responses:
         '201': { description: Created }
@@ -261,14 +312,30 @@ paths:
   /school/classes/{id}/students:
     get:
       summary: Names for taking a register
-      description: Active students only. Teachers see only the classes they teach.
+      description: Active students only. Teachers see only the classes they teach. For a date before the current year, admins get whoever was on the register then, and teachers get 404.
       x-roles: [school_admin, teacher]
       parameters:
+        - { name: date, in: query, schema: { type: string, format: date } }
         - { $ref: '#/components/parameters/School' }
         - { $ref: '#/components/parameters/Id' }
       responses:
         '200': { description: class and students }
         '404': { $ref: '#/components/responses/Problem' }
+  /school/classes/{id}:
+    patch:
+      summary: Rename a class, or change its section or level
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, minProperties: 1, properties: { name: { type: string }, section: { type: string }, level: { type: string, enum: [nursery, primary, jss, ss] } } }
+      responses:
+        '200': { description: Changed class }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /school/classes/{id}/teacher:
     patch:
       summary: Set or clear the class teacher
@@ -357,7 +424,7 @@ paths:
   /school/attendance:
     post:
       summary: Record attendance for a class on one day
-      description: Sending the same day again replaces it, including the note. Refused if a student already has attendance for that day in another class. Nothing is saved if any student is not in the class.
+      description: Sending the same day again replaces it, including the note. Refused if a student already has attendance for that day in another class. Nothing is saved if any student is not in the class. Once a school year is running, the day must be in one of its terms, or the answer is 400 NOT_IN_TERM. A register for a closed year is accepted only if none was saved for that class and day, or the answer is 400 YEAR_CLOSED.
       x-roles: [school_admin, teacher]
       parameters: [{ $ref: '#/components/parameters/School' }]
       requestBody:
@@ -537,6 +604,20 @@ components:
               errorCode: { type: string }
               message: { type: string }
   schemas:
+    Terms:
+      type: array
+      description: The three terms in order, inside the two calendar years of the name, without overlaps
+      minItems: 3
+      maxItems: 3
+      items: { type: object, additionalProperties: false, required: [startsOn, endsOn], properties: { startsOn: { type: string, format: date }, endsOn: { type: string, format: date } } }
+    StartYear:
+      type: object
+      additionalProperties: false
+      properties:
+        classes:
+          type: array
+          items: { type: object, additionalProperties: false, required: [classId, then], properties: { classId: { type: string }, then: { type: string, enum: [move, stay, graduate] }, toClassId: { type: string, description: Only with move } } }
+        staying: { type: array, items: { type: string }, description: Ids of students who repeat their class }
     User:
       type: object
       properties:
