@@ -1,0 +1,29 @@
+# Creates the API on Render. The free plan is for test data only.
+services:
+  - type: web
+    name: yss-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: api
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /health/ready
+    # Deploys main only after the GitHub checks pass.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      # Check this after the first deploy: see "Check the caller address" in DEPLOY.md.
+      - key: TRUST_PROXY_HOPS
+        value: "3"
+      - key: DEMO_MODE
+        value: "false"

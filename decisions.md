@@ -1,0 +1,37 @@
+# decisions.md
+
+Every new decision is added here with its date and reason.
+
+## Already made (found in the project, original dates unknown)
+- Database is MongoDB with Mongoose, replacing an earlier Postgres version. Reason given in the README: requested by the owner.
+- API to be hosted on Render, with the database on MongoDB Atlas.
+- Every record belongs to one school, and each query is filtered by that school.
+- School creation uses a transaction, so MongoDB must run as a replica set.
+
+- Plain JavaScript, with no TypeScript.
+
+## 2026-12-27: approved by Frankiecode with the phase plan
+- Build for Nigerian nursery, primary and secondary schools. Reason: matches the class levels and example schools.
+- Convert to ES modules, Joi and the api/, web/, docs/ layout in phase 0. Reason: cheap now, expensive later.
+- Anything outside someone's scope answers 404, not 403. Reason: a 403 confirms that the record exists.
+- Phase order as in requirements.md. Online payments, uploads and the public website wait until after launch.
+- Free plans with test data only. Paid hosting is approved separately before the first real school.
+- Code goes in a new private GitHub repository. Zip files until GitHub is connected.
+- Start without the product spec and architecture plan, and check them before phase 3.
+
+## 2026-12-27: made while building phase 0 (tell me if you disagree)
+- Express 4 to 5. Reason: current version, handles errors without an extra package, and reads addresses more safely.
+- Sign-ins last 60 minutes instead of 8 hours. Reason: your rules ask for short ones. Replaced in phase 1.
+- Five wrong passwords lock an account for 15 minutes. Reason: same as the Casmiah portal.
+- Failed sign-ins are limited to 30 per address in 15 minutes, and successful ones do not count. Reason: a whole school often shares one address.
+- Audit entries store a code for the caller's address, not the address. Reason: it still links events without keeping personal data.
+- A student who changes class keeps their old register. The new class teacher cannot change or read it.
+- Demo accounts stop working when demo mode is off, and demo data cannot be added to a database that holds a real school.
+
+## 2026-12-27: made while building phase 1 (tell me if you disagree)
+- Tokens last 15 minutes and renew for up to 12 hours. Reason: a lost phone is safe quickly, and nobody types a password twice in one school day.
+- Admins reset passwords with a temporary one, shown once. Reason: it works today without an email provider, as in the Casmiah portal.
+- A school admin cannot reset or suspend another school admin. Only the platform admin can. Reason: it stops one admin taking over another's account.
+- When the platform resets a school admin's password, the school gets an alert. Reason: an unexpected reset should be noticed.
+- The platform admin sees audit entries as ids, without names. Reason: collect and show the minimum.
+- Routine token renewals are not written to the audit trail. Reason: they would bury the entries that matter.

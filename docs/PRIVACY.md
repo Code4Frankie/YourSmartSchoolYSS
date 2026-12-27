@@ -1,0 +1,27 @@
+# Privacy brief: DRAFT for a qualified person
+
+**This is not legal advice. A qualified Nigerian data protection professional must review it before any real student is added.**
+
+## What the system holds today
+
+| About | Details | Why |
+| --- | --- | --- |
+| Students | Name, admission number, date of birth, gender, class, status | To run the register |
+| Guardians | Name and phone number on the student's record | To contact the family |
+| Attendance | Present, absent, late or excused, with an optional note | Daily register |
+| Staff | Name, email, scrambled password, time of last sign-in | To sign in |
+| Sessions | Which account, start and end times. Removed when they run out | To stay signed in safely |
+| Audit trail | Ids, field names, counts, a code for the caller's address | To show who changed what |
+
+`constraints.md` lists what is never collected. The API refuses fields it does not know, and a test checks this for the main items. Free-text attendance notes could still be misused, so schools must tell staff not to write health details there.
+
+## Points to settle
+
+From a [summary of the Nigeria Data Protection Act 2023](https://fpf.org/blog/nigerias-new-data-protection-act-explained/), which should be checked against the Act and current guidance:
+
+1. Under-18s count as children, and parental consent is generally needed. Who collects it, and where is it recorded? Consent records are planned for phase 5.
+2. Is each school the controller and YourSmartSchool the processor? What agreement is needed with each school?
+3. Does YourSmartSchool have to register with the Commission?
+4. Data would be stored outside Nigeria (Render in Frankfurt, and the chosen Atlas region). What is needed for that transfer?
+5. Breaches must be reported to the Commission within 72 hours. Who does this?
+6. How long are records kept after a student leaves, and how are they deleted? There is no deletion feature yet.

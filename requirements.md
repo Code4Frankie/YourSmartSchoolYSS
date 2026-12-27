@@ -1,0 +1,35 @@
+# requirements.md (DRAFT v0.2, please reorder or cut)
+
+The phase order is the one approved on 2026-12-27. Items marked (Casmiah) copy something the live Casmiah portal already does.
+
+## Already working (tested against real MongoDB)
+- Platform admin creates a school and its first admin.
+- Sign-in, and separation between schools.
+- Students: create, list, search, update.
+- Classes, teacher accounts, class teacher assignment.
+- Daily attendance.
+- Sessions, password change, admin password reset, suspending accounts and schools (v1.1).
+- Audit log and alerts through the API (v1.1). Screens come in phase 2.
+
+## Proposed order
+0. Foundations and repair: done in v1.0
+1. Accounts and security: done in v1.1, except password reset by email, which needs a provider
+2. School web portal for what exists today, including the audit log (Casmiah) and alerts screens
+3. Academic years, terms and sections
+4. Grades and report cards, with admin locking of results per class, subject, term and session (Casmiah)
+5. Parents and guardians: link and unlink parents to existing students, switch between children, announcements (Casmiah)
+6. Fees: invoices and recorded payments (Casmiah). No online payment
+7. CSV import and export
+8. Hardening and launch
+
+## Out of scope for launch [CONFIRM]
+- Online payments
+- Photo and document uploads
+- Public website CMS
+- Custom roles beyond the four that exist
+- Native mobile apps
+- Two-step sign-in, parent and teacher messaging, timetable, library, transport
+
+## To decide later
+- Moving Casmiah's data in as school number one. This touches real children's data, so it needs your approval and a privacy review first.
+- Secure file uploads, and an access-control training lab. Both came up in the earlier chat but are not in the approved plan.

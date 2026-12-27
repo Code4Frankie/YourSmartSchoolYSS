@@ -1,0 +1,74 @@
+# Running YourSmartSchool
+
+For the person looking after the system. No programming needed except where a command is shown.
+
+## Is it working?
+
+- `/health` answers `ok`: the API is running. `demoMode` must be `false` on any server with real people in it.
+- `/health/ready` answers `ok`: it can also reach the database.
+
+| What you see | What it usually means | What to do |
+| --- | --- | --- |
+| First request takes a minute | A free server was asleep | Normal on the free plan |
+| `/health` fails | The API did not start | Render > Logs. It names the setting to fix |
+| `/health/ready` says `unavailable` | The database cannot be reached | Check Atlas is not paused and allows Render's addresses |
+| Someone cannot sign in | Wrong details, five wrong tries, or a suspended account or school | Check the school's short name and the email. An admin can reset the password, which also unlocks the account |
+| "Too many tries" for a whole school | Many failed sign-ins from one shared address | Wait 15 minutes. If it repeats, look at the failed sign-ins below |
+
+The sign-in message is the same for every failure on purpose. It stops strangers finding out who has an account.
+
+## Finding out what happened
+
+Every answer carries an `X-Request-Id`. Search for that id in Render's logs. The same id is on the audit entry.
+
+School admins read their own school's audit log at `GET /api/v1/school/audit`. The platform admin reads all of them at `GET /api/v1/platform/audit`, as ids without names. Screens come in phase 2. Useful filters:
+
+| Question | Filter |
+| --- | --- |
+| Failed sign-ins | `?action=auth.sign_in_failed` |
+| Locked accounts | `?action=auth.account_locked` |
+| Changes to one student | `?entityId=` and the student's id |
+| One day | `?from=2026-10-12&to=2026-10-12` |
+
+Entries hold ids and field names, never names or phone numbers. A person's name is looked up only when a school admin opens the log. `sourceRef` is a code for the caller's address: the same code means the same address.
+
+## Alerts
+
+Read them at `/school/alerts` or `/platform/alerts`, and mark each one as seen. They also appear in Render's logs as `security alert`. Nobody is emailed yet.
+
+| Alert | Meaning | What to do |
+| --- | --- | --- |
+| `failed_sign_ins` | Ten or more failures from one address in 15 minutes | Someone may be guessing passwords. Check which accounts are involved |
+| `accounts_locked` | Three or more accounts locked in one school | Ask the school whether staff are struggling. If not, treat it as an attack |
+| `admin_locked` | An admin account was locked | Call that person on a number you already have |
+| `session_reused` | Two devices used the same sign-in, so it was ended | Ask the person to sign in again and change their password. Check for a lost or shared device |
+| `admin_password_reset` | The platform reset a school admin's password | If the school did not ask for it, suspend the account and investigate |
+
+## Forgotten passwords
+
+1. Confirm who is asking, by phone or in person. Do not rely on an email or a text.
+2. A school admin resets teachers. The platform admin resets school admins.
+3. Read out or hand over the temporary password. It is shown once and must be changed at first sign-in.
+
+A platform admin who forgets their own password needs a developer. Consider having two platform admins.
+
+## Suspending a school or account
+
+Use `PATCH /school/users/{id}/status`, `PATCH /platform/schools/{id}/admins/{adminId}/status` or `PATCH /platform/schools/{id}/status`. Access ends at the next request, and an audit entry is written. Do not change `status` in Atlas, because that leaves no audit entry.
+
+## If a secret leaks
+
+1. **`JWT_SECRET`:** change it in Render. Everyone is signed out and signs in again.
+2. **Database password:** change it in Atlas, then update `MONGODB_URI` in Render.
+3. **A person's password:** reset it. That signs them out everywhere.
+
+## If personal data may have been exposed
+
+Write down the time you found out. Suspend the account or school involved. Keep the logs and audit entries. Contact your privacy adviser the same day, because Nigerian law sets a short deadline for reporting. See [PRIVACY.md](PRIVACY.md).
+
+## Not in place yet
+
+- Backups on the free database plan
+- Password reset by email, and alerts sent by email. Both need an email provider
+- Screens for the audit log and alerts (phase 2)
+- Rate limits are kept in memory. They reset on restart and assume one API server

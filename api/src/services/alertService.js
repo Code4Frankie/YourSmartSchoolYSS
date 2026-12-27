@@ -1,0 +1,77 @@
+import { describeError } from '../config/logger.js';
+import { Alert, AuditEntry } from '../models/index.js';
+import { notFound } from '../utils/errors.js';
+import { withAudit } from './auditService.js';
+
+const WINDOW_MS = 15 * 60_000;
+const FAILURES_FROM_ONE_ADDRESS = 10;
+const LOCKED_IN_ONE_SCHOOL = 3;
+const FAILURES = ['auth.sign_in_failed', 'auth.account_locked', 'auth.password_change_failed'];
+
+/** Waits for alert work. A problem there is logged, and never changes the answer. */
+export const quietly = (req, work) => work.catch((err) => {
+  req.log.error({ requestId: req.requestId, err: describeError(err) }, 'alert failed');
+});
+
+/**
+ * Raises an alert. A burst that already has one keeps it, with a higher
+ * count, and the alert opens again if someone had marked it as seen.
+ */
+export async function raiseAlert(log, { kind, key, count = 1, schoolId = null, sourceRef = null, isTest }) {
+  const period = Math.floor(Date.now() / WINDOW_MS);
+  const burst = { kind, key: String(key), period };
+  const { matchedCount } = await Alert.updateOne(
+    { ...burst, count: { $lt: count } },
+    { $set: { count, status: 'open' } },
+  );
+  if (!matchedCount) {
+    await Alert.updateOne(
+      burst,
+      { $setOnInsert: { count, schoolId, sourceRef, status: 'open', ...(isTest && { isTest }) } },
+      { upsert: true },
+    );
+  }
+  log.warn({ alert: kind, schoolId: schoolId ?? undefined, sourceRef, count }, 'security alert');
+}
+
+/** Looks for a burst after each wrong password. */
+export async function checkFailedSignIn(log, { sourceRef, schoolId, actorRole, requestId, isTest }) {
+  const at = { $gte: new Date(Date.now() - WINDOW_MS) };
+  const [failures, locked, lockedNow] = await Promise.all([
+    AuditEntry.countDocuments({ action: { $in: FAILURES }, sourceRef, at }),
+    AuditEntry.countDocuments({ action: 'auth.account_locked', schoolId, at }),
+    AuditEntry.exists({ action: 'auth.account_locked', requestId, at }),
+  ]);
+  if (failures >= FAILURES_FROM_ONE_ADDRESS) {
+    await raiseAlert(log, { kind: 'failed_sign_ins', key: sourceRef, count: failures, sourceRef });
+  }
+  if (schoolId && locked >= LOCKED_IN_ONE_SCHOOL) {
+    await raiseAlert(log, { kind: 'accounts_locked', key: schoolId, count: locked, schoolId, isTest });
+  }
+  if (lockedNow && ['platform_admin', 'school_admin'].includes(actorRole)) {
+    await raiseAlert(log, { kind: 'admin_locked', key: requestId, schoolId, sourceRef, isTest });
+  }
+}
+
+/** `scope` is { schoolId } for a school, or {} for the platform. */
+export async function listAlerts(scope, { status, page, limit }) {
+  const query = { ...scope, ...(status && { status }) };
+  const [alerts, total] = await Promise.all([
+    Alert.find(query).sort({ at: -1, _id: -1 }).skip((page - 1) * limit).limit(limit),
+    Alert.countDocuments(query),
+  ]);
+  return { alerts, total, page, limit };
+}
+
+export async function markAlertSeen(context, scope, alertId) {
+  return withAudit(context, async (session, audit) => {
+    const alert = await Alert.findOneAndUpdate(
+      { _id: alertId, ...scope },
+      { $set: { status: 'seen', seenBy: context.actorId } },
+      { returnDocument: 'after', session },
+    );
+    if (!alert) throw notFound('We could not find that alert.');
+    await audit({ action: 'alert.seen', entity: 'Alert', entityId: alert._id });
+    return alert;
+  });
+}

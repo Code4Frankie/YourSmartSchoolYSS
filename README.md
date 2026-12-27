@@ -1,0 +1,71 @@
+# YourSmartSchool
+
+One secure system that many Nigerian schools share to manage students, classes and attendance, with results, parents and fees to follow. Each school's data stays separate.
+
+| Folder | What it holds |
+| --- | --- |
+| `api/` | The API: Node.js, Express and Mongoose on MongoDB |
+| `web/` | The web app. Only a placeholder page until phase 2 |
+| `docs/` | Runbook, privacy brief |
+| `context.md`, `requirements.md`, `constraints.md`, `decisions.md` | What we are building and why. Please keep these current |
+
+## Run it on your machine
+
+You need Node 22.12 or newer, and Docker. Run everything from the repo root.
+
+```bash
+cp api/.env.example api/.env
+# Open api/.env. Set JWT_SECRET (openssl rand -hex 32),
+# PLATFORM_ADMIN_EMAIL and PLATFORM_ADMIN_PASSWORD (14 characters or more).
+
+docker compose up --build -d
+docker compose exec api node scripts/seed.js
+curl http://localhost:4000/health
+```
+
+The last line should answer `{"status":"ok","demoMode":false}`.
+
+No Docker? Put a MongoDB Atlas address in `MONGODB_URI`, then:
+
+```bash
+npm --prefix api ci
+npm --prefix api run seed
+npm --prefix api run dev
+```
+
+A plain local MongoDB will not work unless it runs as a replica set. Atlas and the Docker setup already do.
+
+## Try it with invented data
+
+Set `DEMO_MODE=true` in `api/.env`, restart the API, then:
+
+```bash
+docker compose up -d
+docker compose exec api node scripts/seed-demo.js
+```
+
+It prints a password once. Sign in with school `demo-school` and `admin@demo.test` or `teacher@demo.test`.
+
+## Tests
+
+```bash
+npm --prefix api ci
+npm --prefix api run lint
+npm --prefix api test
+```
+
+The first run downloads a real MongoDB (a few hundred MB) and keeps it for next time. Tests use their own temporary database, never yours.
+
+## API
+
+Every route, field and role is listed in [`api/src/docs/openapi.yaml`](api/src/docs/openapi.yaml). A test fails if that file and the code disagree. To browse it, paste it into [editor.swagger.io](https://editor.swagger.io).
+
+## How the rules are kept
+
+- **Roles:** each route in `api/src/routes` lists its roles. The API will not start if one is missing.
+- **Schools:** every query uses the signed-in account's own school. Another school's record gets the same 404 as a missing one.
+- **Suspension:** the account and school are checked on every request, so suspending either works at once.
+- **Audit:** a change and its audit entry are saved together, or not at all.
+- **Privacy:** logs and audit entries hold ids, field names and counts only.
+
+See [DEPLOY.md](DEPLOY.md) to put it online and [docs/OPERATIONS.md](docs/OPERATIONS.md) to run it.

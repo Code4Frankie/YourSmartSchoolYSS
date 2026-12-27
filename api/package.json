@@ -1,0 +1,52 @@
+{
+  "name": "yss-api",
+  "version": "1.1.0",
+  "private": true,
+  "description": "YourSmartSchool API: one system shared by many schools, with each school's data kept separate.",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node scripts/seed.js",
+    "seed:demo": "node scripts/seed-demo.js",
+    "migrate": "node scripts/migrate.js",
+    "lint": "eslint .",
+    "test": "node --experimental-vm-modules --no-warnings node_modules/jest/bin/jest.js",
+    "test:unit": "node --experimental-vm-modules --no-warnings node_modules/jest/bin/jest.js tests/unit"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {},
+    "testTimeout": 60000
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "8.0.40"
+    }
+  },
+  "dependencies": {
+    "bcrypt": "6.0.0",
+    "cors": "2.8.6",
+    "dotenv": "18.0.10",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
+    "helmet": "9.0.0",
+    "joi": "18.3.2",
+    "jsonwebtoken": "9.0.3",
+    "mongoose": "9.13.6",
+    "pino": "10.4.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "jest": "30.5.2",
+    "mongodb-memory-server": "12.1.0",
+    "supertest": "7.3.2",
+    "yaml": "2.9.1"
+  }
+}
