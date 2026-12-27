@@ -12,7 +12,7 @@ beforeAll(async () => {
   lafia = await t.createSchool(platform.token, 'Lafia Academy', 'lafia');
   jos = await t.createSchool(platform.token, 'Jos International', 'jos');
 });
-afterAll(() => t.stop());
+afterAll(() => t?.stop());
 
 describe('Audit log screen', () => {
   test("shows a school its own entries only, with the person's name", async () => {

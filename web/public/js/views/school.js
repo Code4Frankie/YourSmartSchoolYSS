@@ -1,0 +1,213 @@
+import { call } from '../api.js';
+import {
+  confirm, field, filled, form, fullName, h, heading, nameHeading, pager, say, showPassword, showTime, table, tag, today,
+} from '../ui.js';
+
+const LEVELS = [['nursery', 'Nursery'], ['primary', 'Primary'], ['jss', 'Junior secondary (JSS)'], ['ss', 'Senior secondary (SS)']];
+const levelName = Object.fromEntries(LEVELS);
+const STATUSES = [['active', 'Active'], ['graduated', 'Graduated'], ['transferred', 'Transferred'], ['suspended', 'Suspended'], ['archived', 'Archived']];
+const statusName = Object.fromEntries(STATUSES);
+
+const loadClasses = async () => (await call('GET', '/school/classes')).classes;
+const classOptions = (classes, first) => [['', first], ...classes.map((c) => [c.id, c.name])];
+
+export async function homeView({ session }) {
+  if (session.user.role === 'teacher') return (await import('./attendance.js')).classesForAttendance({ session });
+  const [{ stats, school }, { total: open }] = await Promise.all([
+    call('GET', '/school/dashboard'), call('GET', '/school/alerts', { query: { status: 'open', limit: 1 } }),
+  ]);
+  const number = (value, label, href) => h('li', {}, h('a', { href }, h('strong', {}, String(value)), h('span', {}, label)));
+  return [
+    heading(school.name),
+    open > 0 && h('p', { class: 'notice bad' }, h('a', { href: '#/alerts' }, open === 1 ? 'There is 1 security alert to look at' : `There are ${open} security alerts to look at`)),
+    h('ul', { class: 'cards numbers' },
+      number(stats.students, 'active students', '#/students'),
+      number(stats.classes, 'classes', '#/classes'),
+      number(stats.teachers, 'teachers', '#/teachers')),
+    stats.classes === 0 && h('section', {},
+      h('h2', {}, 'Getting started'),
+      h('ol', {},
+        h('li', {}, h('a', { href: '#/teachers' }, 'Add your teachers')),
+        h('li', {}, h('a', { href: '#/classes' }, 'Add your classes and choose class teachers')),
+        h('li', {}, h('a', { href: '#/students' }, 'Add your students')))),
+  ];
+}
+
+// Kept here and not in the address, because addresses stay in the browser's
+// history and a search is usually a child's name.
+let lastSearch = { userId: null, text: '' };
+
+export async function studentsView({ session, query, go }) {
+  const userId = session.user.id;
+  const search = lastSearch.userId === userId ? lastSearch.text : '';
+  const filters = { classId: query.get('classId') ?? '', status: query.get('status') ?? 'active' };
+  const page = Number(query.get('page')) || 1;
+  const [classes, result] = await Promise.all([
+    loadClasses(), call('GET', '/school/students', { query: { ...filters, search, page, limit: 25 } }),
+  ]);
+  const nameOf = new Map(classes.map((c) => [c.id, c.name]));
+  const link = (changes) => `#/students?${new URLSearchParams({ ...filters, ...changes })}`;
+  return [
+    heading('Students', h('a', { class: 'button primary', href: '#/students/new' }, 'Add student')),
+    form({
+      label: 'Search',
+      busy: 'Searching…',
+      submit: ({ search: text, ...values }) => {
+        lastSearch = { userId, text: text.trim() };
+        return go(link({ ...values, page: 1 }));
+      },
+    },
+      h('div', { class: 'filters' },
+        field('Name or admission number', 'search', { type: 'search', value: search, maxlength: '80' }),
+        field('Class', 'classId', { value: filters.classId, options: classOptions(classes, 'All classes') }),
+        field('Status', 'status', { value: filters.status, options: [['', 'All'], ...STATUSES] }))),
+    table('Students', ['Name', 'Admission number', 'Class', 'Status'], result.students.map((s) => [
+      h('a', { href: `#/students/${s.id}` }, fullName(s)), s.admissionNo, nameOf.get(s.classId) ?? 'No class', statusName[s.status],
+    ]), 'No students match.'),
+    pager(result, (next) => link({ page: next })),
+  ];
+}
+
+export async function studentView({ params: [id], go }) {
+  const isNew = id === 'new';
+  const [classes, student] = await Promise.all([
+    loadClasses(), isNew ? {} : call('GET', `/school/students/${id}`).then((r) => r.student),
+  ]);
+  const birth = student.dateOfBirth?.slice(0, 10) ?? '';
+  return [
+    isNew ? heading('Add student') : nameHeading(fullName(student), 'Student'),
+    form({
+      label: isNew ? 'Add student' : 'Save changes',
+      cancel: '#/students',
+      submit: async (values) => {
+        const body = filled(values);
+        if (isNew) await call('POST', '/school/students', { body });
+        else {
+          if (!body.classId) body.classId = null;
+          const before = {
+            ...student, dateOfBirth: birth, classId: student.classId ?? null,
+          };
+          for (const name of Object.keys(body)) if (body[name] === before[name]) delete body[name];
+          const emptied = ['firstName', 'lastName', 'dateOfBirth', 'guardianName', 'guardianPhone', 'gender']
+            .filter((name) => before[name] && !values[name].trim());
+          if (emptied.length > 0) throw new Error('A detail that is already filled in cannot be left empty. Please correct it instead.');
+          if (Object.keys(body).length === 0) throw new Error('Nothing has been changed.');
+          await call('PATCH', `/school/students/${id}`, { body });
+        }
+        say(isNew ? 'Student added.' : 'Changes saved.');
+        go('#/students');
+      },
+    },
+    isNew
+      ? field('Admission number', 'admissionNo', { maxlength: '40', hint: 'This cannot be changed later.' })
+      : h('p', {}, `Admission number: ${student.admissionNo}`),
+    field('First name', 'firstName', { value: student.firstName ?? '', maxlength: '80' }),
+    field('Last name', 'lastName', { value: student.lastName ?? '', maxlength: '80' }),
+    field('Class', 'classId', { value: student.classId ?? '', options: classOptions(classes, 'No class yet') }),
+    field('Date of birth (optional)', 'dateOfBirth', { type: 'date', value: birth, max: today() }),
+    field('Gender (optional)', 'gender', { value: student.gender ?? '', options: [['', 'Not given'], ['female', 'Female'], ['male', 'Male']] }),
+    field("Parent or guardian's name (optional)", 'guardianName', { value: student.guardianName ?? '', maxlength: '120' }),
+    field("Parent or guardian's phone (optional)", 'guardianPhone', { type: 'tel', value: student.guardianPhone ?? '', maxlength: '20' }),
+    !isNew && field('Status', 'status', { value: student.status, options: STATUSES })),
+  ];
+}
+
+export async function classesView({ refresh }) {
+  const [classes, { teachers }] = await Promise.all([loadClasses(), call('GET', '/school/users/teachers')]);
+  const active = teachers.filter((t) => t.status === 'active');
+  const choose = (cls) => h('select', {
+    'aria-label': `Class teacher for ${cls.name}`,
+    onchange: async (event) => {
+      try {
+        await call('PATCH', `/school/classes/${cls.id}/teacher`, { body: { teacherId: event.target.value || null } });
+        say(`Class teacher for ${cls.name} saved.`);
+      } catch (err) {
+        say(err.message, 'bad');
+        await refresh();
+      }
+    },
+  }, h('option', { value: '' }, 'No class teacher'), active.map((t) => (
+    h('option', { value: t.id, selected: t.id === cls.classTeacherId }, t.name))));
+  return [
+    heading('Classes'),
+    table('Classes', ['Class', 'Level', 'Class teacher', 'Register'], classes.map((c) => [
+      h('strong', {}, c.name), levelName[c.level], choose(c), h('a', { href: `#/attendance/${c.id}/${today()}` }, "Today's register"),
+    ])),
+    h('section', { class: 'panel' },
+      h('h2', {}, 'Add a class'),
+      form({
+        label: 'Add class',
+        submit: async (values) => {
+          await call('POST', '/school/classes', { body: filled(values) });
+          say('Class added.');
+          await refresh();
+        },
+      },
+      field('Name', 'name', { hint: 'For example Primary 4 or JSS 2.', maxlength: '60' }),
+      field('Level', 'level', { options: LEVELS, value: 'primary' }))),
+  ];
+}
+
+/** Buttons to reset a password and to suspend, for teachers and school admins. */
+export function accountActions(person, base, refresh) {
+  const suspended = person.status === 'suspended';
+  const act = (work) => async () => {
+    try {
+      await work();
+      await refresh();
+    } catch (err) {
+      say(err.message, 'bad');
+    }
+  };
+  const who = person.name || person.email;
+  return h('div', { class: 'actions' },
+    h('button', {
+      type: 'button',
+      'aria-label': `Reset password for ${who}`,
+      onclick: act(async () => {
+        if (!(await confirm({
+          title: 'Reset this password?', text: `${who} will be signed out everywhere and will need the new password. Make sure it is really them asking.`, yes: 'Reset password',
+        }))) return;
+        const { temporaryPassword } = await call('POST', `${base}/reset-password`);
+        await showPassword({ ...person, password: temporaryPassword });
+      }),
+    }, 'Reset password'),
+    h('button', {
+      type: 'button',
+      'aria-label': `${suspended ? 'Reactivate' : 'Suspend'} ${who}`,
+      onclick: act(async () => {
+        if (!suspended && !(await confirm({
+          title: 'Suspend this account?', text: `${who} will be signed out now and cannot sign in until you reactivate the account.`, yes: 'Suspend',
+        }))) return;
+        await call('PATCH', `${base}/status`, { body: { status: suspended ? 'active' : 'suspended' } });
+        say(suspended ? 'Account reactivated.' : 'Account suspended.');
+      }),
+    }, suspended ? 'Reactivate' : 'Suspend'));
+}
+
+export const accountState = (person) => {
+  if (person.status === 'suspended') return tag('Suspended', 'bad');
+  return person.mustChangePassword ? tag('Has a temporary password', 'warn') : tag('Active', 'good');
+};
+
+export async function teachersView({ refresh }) {
+  const { teachers } = await call('GET', '/school/users/teachers');
+  return [
+    heading('Teachers'),
+    table('Teachers', ['Name', 'Email', 'Account', 'Last sign-in', 'Actions'], teachers.map((t) => [
+      h('strong', {}, t.name), t.email, accountState(t), showTime(t.lastSignInAt), accountActions(t, `/school/users/${t.id}`, refresh),
+    ])),
+    h('section', { class: 'panel' },
+      h('h2', {}, 'Add a teacher'),
+      form({
+        label: 'Add teacher',
+        submit: async (values) => {
+          const { teacher, temporaryPassword } = await call('POST', '/school/users/teachers', { body: filled(values) });
+          await showPassword({ ...teacher, password: temporaryPassword });
+          await refresh();
+        },
+      },
+      field('Full name', 'name', { maxlength: '120' }),
+      field('Email', 'email', { type: 'email', autocapitalize: 'none', hint: 'They sign in with this.' }))),
+  ];
+}

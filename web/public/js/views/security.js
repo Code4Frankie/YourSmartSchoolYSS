@@ -1,0 +1,99 @@
+import { call } from '../api.js';
+import { field, form, h, heading, pager, say, showTime, table, tag, today } from '../ui.js';
+
+const ACTIONS = {
+  'auth.signed_in': 'Signed in',
+  'auth.sign_in_failed': 'Sign-in failed',
+  'auth.account_locked': 'Account locked after wrong passwords',
+  'auth.signed_out': 'Signed out',
+  'auth.signed_out_everywhere': 'Signed out on all devices',
+  'auth.password_changed': 'Password changed',
+  'auth.password_change_failed': 'Password change failed',
+  'auth.renewal_reused': 'Copied sign-in stopped',
+  'user.created': 'Account added',
+  'user.password_reset': 'Password reset by an admin',
+  'user.suspended': 'Account suspended',
+  'user.reactivated': 'Account reactivated',
+  'student.created': 'Student added',
+  'student.updated': 'Student changed',
+  'class.created': 'Class added',
+  'class.teacher_changed': 'Class teacher changed',
+  'attendance.recorded': 'Register saved',
+  'school.created': 'School created',
+  'school.trial': 'School set to trial',
+  'school.active': 'School set to active',
+  'school.suspended': 'School suspended',
+  'school.archived': 'School archived',
+  'alert.seen': 'Alert marked as seen',
+};
+const FIELDS = {
+  firstName: 'first name', lastName: 'last name', dateOfBirth: 'date of birth', gender: 'gender', classId: 'class',
+  guardianName: "guardian's name", guardianPhone: "guardian's phone", status: 'status', classTeacherId: 'class teacher',
+};
+const ROLES = { platform_admin: 'Platform admin', school_admin: 'School admin', teacher: 'Teacher', parent: 'Parent' };
+const ALERTS = {
+  failed_sign_ins: ['Many failed sign-ins from one place', 'Someone may be guessing passwords.'],
+  accounts_locked: ['Several accounts locked', 'Ask whether staff are struggling to sign in. If not, someone may be attacking the school.'],
+  admin_locked: ['An admin account was locked', 'Call that person on a number you already have.'],
+  admin_password_reset: ["The platform reset an admin's password", 'If your school did not ask for this, contact us straight away.'],
+  session_reused: ['A copied sign-in was stopped', 'Ask the person to change their password and check for a lost device.'],
+};
+
+function details(entry) {
+  const parts = [];
+  if (entry.changedFields.length > 0) parts.push(`Changed: ${entry.changedFields.map((f) => FIELDS[f] ?? f).join(', ')}`);
+  if (entry.action === 'attendance.recorded') parts.push(`${entry.count} students`);
+  if (entry.entity?.type === 'Student') parts.push(h('a', { href: `#/students/${entry.entity.id}` }, 'Open student'));
+  return parts.length > 0 ? parts.flatMap((p, i) => (i ? ['. ', p] : [p])) : '';
+}
+
+export async function auditView({ session, query, go }) {
+  const area = session.school ? 'school' : 'platform';
+  const filters = Object.fromEntries(['action', 'from', 'to'].map((name) => [name, query.get(name) ?? '']));
+  const result = await call('GET', `/${area}/audit`, { query: { ...filters, page: Number(query.get('page')) || 1, limit: 25 } });
+  const link = (changes) => `#/audit?${new URLSearchParams({ ...filters, ...changes })}`;
+  return [
+    heading('Audit log'),
+    h('p', {}, 'Who did what, and when. Entries cannot be changed or removed.'),
+    form({ label: 'Show', busy: 'Loading…', submit: (values) => go(link({ ...values, page: 1 })) },
+      h('div', { class: 'filters' },
+        field('What happened', 'action', { value: filters.action, options: [['', 'Everything'], ...Object.entries(ACTIONS)] }),
+        field('From', 'from', { type: 'date', value: filters.from, max: today() }),
+        field('To', 'to', { type: 'date', value: filters.to, max: today() }))),
+    table('Audit log', ['When', 'Who', 'What', 'Details', 'Place code'], result.entries.map((e) => [
+      showTime(e.at),
+      e.actor ? `${e.actor.name ?? ROLES[e.actor.role] ?? 'Someone'}${e.actor.name ? ` (${ROLES[e.actor.role]})` : ''}` : 'Not known',
+      ACTIONS[e.action] ?? e.action,
+      details(e),
+      e.sourceRef ? h('code', {}, e.sourceRef.slice(0, 6)) : '',
+    ]), 'Nothing matches.'),
+    pager(result, (page) => link({ page })),
+    h('p', { class: 'hint' }, 'The same place code means the same internet connection.'),
+  ];
+}
+
+export async function alertsView({ session, query, refresh }) {
+  const area = session.school ? 'school' : 'platform';
+  const result = await call('GET', `/${area}/alerts`, { query: { page: Number(query.get('page')) || 1, limit: 25 } });
+  const seen = (id) => async () => {
+    try {
+      await call('POST', `/${area}/alerts/${id}/seen`);
+      await refresh();
+    } catch (err) {
+      say(err.message, 'bad');
+    }
+  };
+  return [
+    heading('Security alerts'),
+    result.alerts.length === 0 && h('p', { class: 'empty' }, 'No alerts. That is good news.'),
+    h('ul', { class: 'cards wide' }, result.alerts.map((a) => {
+      const [title, advice] = ALERTS[a.kind] ?? [a.kind, ''];
+      return h('li', { class: 'panel' },
+        h('h2', {}, title, ' ', a.status === 'open' ? tag('New', 'bad') : tag('Seen')),
+        h('p', {}, `${showTime(a.at)}${a.count > 1 ? `, ${a.count} times` : ''}`),
+        h('p', {}, advice),
+        a.status === 'open' && h('button', { type: 'button', 'aria-label': `Mark as seen: ${title}`, onclick: seen(a.id) }, 'Mark as seen'));
+    })),
+    pager(result, (page) => `#/alerts?page=${page}`),
+  ];
+}

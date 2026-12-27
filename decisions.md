@@ -35,3 +35,13 @@ Every new decision is added here with its date and reason.
 - When the platform resets a school admin's password, the school gets an alert. Reason: an unexpected reset should be noticed.
 - The platform admin sees audit entries as ids, without names. Reason: collect and show the minimum.
 - Routine token renewals are not written to the audit trail. Reason: they would bury the entries that matter.
+
+## 2026-12-27: said by Frankiecode
+- Web and API live in one project, side by side in `web/` and `api/`. They are still deployed separately.
+
+## 2026-12-27: made while building phase 2 (tell me if you disagree)
+- Class lists and unsent registers are kept on the phone. Reason: attendance must work without a connection. Class lists go at sign-out.
+- The sign-in key is kept in the browser's storage, not a cookie. Reason: the web app and API are on different sites, and browsers block such cookies. A strict content policy and an alarm for copied keys protect it.
+- When two registers clash, the person who saved last sees both and chooses. Reason: no attendance should disappear silently.
+- A student's name never appears in the page title or address. Reason: both stay in the browser's history.
+- No logo yet. The app shows the name in plain text until you send the YSS logo files.

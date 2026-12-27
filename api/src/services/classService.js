@@ -1,4 +1,4 @@
-import { Class, User } from '../models/index.js';
+import { Class, Student, User } from '../models/index.js';
 import { badRequest, conflict, isDuplicateKey, notFound } from '../utils/errors.js';
 import { withAudit } from './auditService.js';
 
@@ -32,6 +32,19 @@ export async function findClassInScope(schoolId, user, classId, session = null) 
   const cls = await Class.findOne(query).session(session);
   if (!cls) throw notFound('We could not find that class.');
   return cls;
+}
+
+/** The names needed to take a register, and nothing more. */
+export async function listClassStudents(schoolId, user, classId) {
+  const cls = await findClassInScope(schoolId, user, classId);
+  const students = await Student.find({ schoolId, classId: cls._id, status: 'active' })
+    .select('firstName lastName admissionNo').sort({ lastName: 1, firstName: 1, _id: 1 }).lean();
+  return {
+    class: { id: cls.id, name: cls.name },
+    students: students.map((s) => ({
+      id: String(s._id), firstName: s.firstName, lastName: s.lastName, admissionNo: s.admissionNo,
+    })),
+  };
 }
 
 /** Sets the class teacher, or clears it with null. */

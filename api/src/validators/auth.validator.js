@@ -11,6 +11,7 @@ export const loginBody = Joi.object({
 
 export const renewBody = Joi.object({
   renewalToken: Joi.string().pattern(/^[0-9a-f]{24}\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}$/).required(),
+  nextSecret: Joi.string().pattern(/^[A-Za-z0-9_-]{43}$/).required(),
 });
 
 export const logoutBody = Joi.object({ everywhere: Joi.boolean().strict().default(false) });

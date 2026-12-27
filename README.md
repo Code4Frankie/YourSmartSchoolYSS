@@ -5,7 +5,8 @@ One secure system that many Nigerian schools share to manage students, classes a
 | Folder | What it holds |
 | --- | --- |
 | `api/` | The API: Node.js, Express and Mongoose on MongoDB |
-| `web/` | The web app. Only a placeholder page until phase 2 |
+| `web/` | The web app: plain HTML, CSS and JavaScript. `public/` holds the source, `configure.mjs` fills in the API address |
+| `e2e/` | Browser tests that drive the web app against the real API |
 | `docs/` | Runbook, privacy brief |
 | `context.md`, `requirements.md`, `constraints.md`, `decisions.md` | What we are building and why. Please keep these current |
 
@@ -23,7 +24,13 @@ docker compose exec api node scripts/seed.js
 curl http://localhost:4000/health
 ```
 
-The last line should answer `{"status":"ok","demoMode":false}`.
+The last line should answer `{"status":"ok","demoMode":false}`. Then start the web app, which needs nothing installed:
+
+```bash
+node web/dev-server.mjs
+```
+
+Open http://localhost:3000, tick "I manage the YourSmartSchool platform" and sign in with the platform admin you set above.
 
 No Docker? Put a MongoDB Atlas address in `MONGODB_URI`, then:
 
@@ -54,7 +61,17 @@ npm --prefix api run lint
 npm --prefix api test
 ```
 
-The first run downloads a real MongoDB (a few hundred MB) and keeps it for next time. Tests use their own temporary database, never yours.
+The first run downloads a real MongoDB (about 400 MB) before any test starts, and keeps it for next time. Tests use their own temporary database, never yours.
+
+Browser tests, after `npm --prefix api ci`:
+
+```bash
+cd e2e
+npm ci
+npx playwright install chromium
+npm test
+cd ..
+```
 
 ## API
 
@@ -65,6 +82,7 @@ Every route, field and role is listed in [`api/src/docs/openapi.yaml`](api/src/d
 - **Roles:** each route in `api/src/routes` lists its roles. The API will not start if one is missing.
 - **Schools:** every query uses the signed-in account's own school. Another school's record gets the same 404 as a missing one.
 - **Suspension:** the account and school are checked on every request, so suspending either works at once.
+- **Offline:** a phone keeps the app's files, the class lists a teacher has opened, and registers not yet sent. Class lists are removed at sign-out.
 - **Audit:** a change and its audit entry are saved together, or not at all.
 - **Privacy:** logs and audit entries hold ids, field names and counts only.
 

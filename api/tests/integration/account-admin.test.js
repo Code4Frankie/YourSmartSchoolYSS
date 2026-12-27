@@ -12,7 +12,7 @@ beforeAll(async () => {
   teacher = await t.createTeacher(lafia.as, 1);
   josTeacher = await t.createTeacher(jos.as, 1);
 });
-afterAll(() => t.stop());
+afterAll(() => t?.stop());
 
 describe('A school admin managing accounts', () => {
   test('can reset a password: the old one and every device stop working', async () => {
@@ -23,6 +23,13 @@ describe('A school admin managing accounts', () => {
     expect((await tryPassword(teacher.email, 'lafia', PASS)).status).toBe(401);
     const signedIn = await tryPassword(teacher.email, 'lafia', res.body.temporaryPassword);
     expect(signedIn.body.user.mustChangePassword).toBe(true);
+  });
+
+  test('can add a teacher without choosing a password for them', async () => {
+    const body = { name: 'Ada Eze', email: 'ada@lafia.test' };
+    const res = await t.call('POST', '/school/users/teachers', { ...lafia.as, body });
+    expect(res.status).toBe(201);
+    expect((await tryPassword(body.email, 'lafia', res.body.temporaryPassword)).body.user.mustChangePassword).toBe(true);
   });
 
   test('a reset also unlocks the account', async () => {

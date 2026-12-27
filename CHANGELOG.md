@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.2 (2026-12-27): Phase 2, school web portal
+
+### Added
+- Web app in `web/`, made for phones first: sign-in, first password change, sign-out on one or all devices.
+- School admin: dashboard, students, classes and class teachers, teachers (add, reset password, suspend), attendance, audit log, security alerts.
+- Teacher: registers for their own classes, with or without a connection. Unsent registers are kept on the phone and go by themselves later.
+- Platform admin: add schools, open and close them, manage their admins, audit log, alerts.
+- If two people save different registers for the same class and day, the app shows both and asks. Nothing is replaced unseen.
+- API: a class's student list, one school's details, and temporary passwords made by the server for new teachers and school admins.
+- Browser tests in `e2e/`, run on a phone-sized and a computer-sized screen, with accessibility checks on each screen.
+
+### Changed
+- Renewing a sign-in now takes `{ renewalToken, nextSecret }`, so a lost answer on a poor connection no longer signs anyone out. Everyone must sign in again after this update.
+- Changing `JWT_SECRET` now ends every session.
+- The first `npm test` downloads MongoDB before any test starts, so a slow connection no longer fails the tests.
+
+### Checked
+- Independent security review of phase 2, and a recheck of phase 1: 1 high, 3 medium and 7 low findings, all fixed and checked again by the reviewer except the last, a small one fixed afterwards. The high one was a way to use a stolen sign-in without setting off the alarm. No way was found to reach another school's data.
+- 317 API tests on real MongoDB 8.0 and 20 browser tests in Chrome pass.
+- Not run yet: the Docker image, GitHub Actions, Render and Vercel. iPhone and Firefox have not been tried.
+
+### Not included
+- Password reset by email, which needs an email provider.
+- The parents' area (phase 5). A parent who signs in sees a short note.
+
+### Next: phase 3, academic years, terms and sections
+
 ## v1.1 (2026-12-27): Phase 1, accounts and security
 
 ### Added

@@ -14,8 +14,8 @@ export const userRoutes = [
     roles,
     validate: { body: createTeacherBody },
     async handler(req, res) {
-      const teacher = await userService.createTeacher(auditContext(req), req.user.schoolId, req.valid.body);
-      res.status(201).json({ teacher: accountSummary(teacher) });
+      const { teacher, temporaryPassword } = await userService.createTeacher(auditContext(req), req.user.schoolId, req.valid.body);
+      res.status(201).json({ teacher: accountSummary(teacher), temporaryPassword });
     },
   },
   {

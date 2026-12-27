@@ -21,20 +21,13 @@ The sign-in message is the same for every failure on purpose. It stops strangers
 
 Every answer carries an `X-Request-Id`. Search for that id in Render's logs. The same id is on the audit entry.
 
-School admins read their own school's audit log at `GET /api/v1/school/audit`. The platform admin reads all of them at `GET /api/v1/platform/audit`, as ids without names. Screens come in phase 2. Useful filters:
+Open **Audit log** in the web app. School admins see their own school, with names. The platform admin sees every school, without names. Filter by what happened and by date. To see every change to one student, use the API: `GET /api/v1/school/audit?entityId=` and the student's id.
 
-| Question | Filter |
-| --- | --- |
-| Failed sign-ins | `?action=auth.sign_in_failed` |
-| Locked accounts | `?action=auth.account_locked` |
-| Changes to one student | `?entityId=` and the student's id |
-| One day | `?from=2026-10-12&to=2026-10-12` |
-
-Entries hold ids and field names, never names or phone numbers. A person's name is looked up only when a school admin opens the log. `sourceRef` is a code for the caller's address: the same code means the same address.
+Entries hold ids and field names, never names or phone numbers. A person's name is looked up only when a school admin opens the log. The place code stands for the caller's internet address: the same code means the same address.
 
 ## Alerts
 
-Read them at `/school/alerts` or `/platform/alerts`, and mark each one as seen. They also appear in Render's logs as `security alert`. Nobody is emailed yet.
+Open **Security alerts** in the web app, and mark each one as seen. They also appear in Render's logs as `security alert`. Nobody is emailed yet.
 
 | Alert | Meaning | What to do |
 | --- | --- | --- |
@@ -54,7 +47,15 @@ A platform admin who forgets their own password needs a developer. Consider havi
 
 ## Suspending a school or account
 
-Use `PATCH /school/users/{id}/status`, `PATCH /platform/schools/{id}/admins/{adminId}/status` or `PATCH /platform/schools/{id}/status`. Access ends at the next request, and an audit entry is written. Do not change `status` in Atlas, because that leaves no audit entry.
+Teachers: **Teachers** > Suspend. School admins and whole schools: **Schools** > the school. Access ends at the next request, and an audit entry is written. A phone with no connection still shows the class lists already on it until it reconnects. Do not change `status` in Atlas, because that leaves no audit entry.
+
+## Attendance without a connection
+
+- A teacher must open a class once with a connection. After that, its register works without one.
+- "Not sent" at the top of the screen means registers are saved only on that phone. They go by themselves once the app is open with a connection.
+- "Needs you to look" means the school already had a different register, or the class changed. Open it and choose which marks to keep.
+- Signing out with unsent registers loses them. The app warns first.
+- If a phone is lost, reset the teacher's password. That signs the phone out.
 
 ## If a secret leaks
 
@@ -70,5 +71,4 @@ Write down the time you found out. Suspend the account or school involved. Keep 
 
 - Backups on the free database plan
 - Password reset by email, and alerts sent by email. Both need an email provider
-- Screens for the audit log and alerts (phase 2)
 - Rate limits are kept in memory. They reset on restart and assume one API server

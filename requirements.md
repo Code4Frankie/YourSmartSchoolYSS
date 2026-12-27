@@ -9,7 +9,8 @@ The phase order is the one approved on 2026-12-27. Items marked (Casmiah) copy s
 - Classes, teacher accounts, class teacher assignment.
 - Daily attendance.
 - Sessions, password change, admin password reset, suspending accounts and schools (v1.1).
-- Audit log and alerts through the API (v1.1). Screens come in phase 2.
+- Audit log and alerts (v1.1), with screens (v1.2).
+- Web app for platform admins, school admins and teachers, with attendance that works offline (v1.2).
 
 ## Proposed order
 0. Foundations and repair: done in v1.0

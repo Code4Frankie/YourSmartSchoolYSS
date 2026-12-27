@@ -11,13 +11,13 @@ git init -b main
 git add .
 git status --short        # must not list api/.env or node_modules
 git commit -m "Phase 0: foundations and repair"
-git remote add origin https://github.com/YOUR-NAME/YOUR-REPO.git
+git remote add origin https://github.com/Code4Frankie/YourSmartSchoolYSS.git
 git push -u origin main
 ```
 
 Create the repository as **private**. Then open the Actions tab and wait for CI to pass.
 
-Block merging when checks fail: Settings > Rules > Rulesets > New branch ruleset, target `main`, require status checks `test` and `secret-scan`. GitHub may require a paid plan to enforce this on a private repository. If so, merge only when the checks are green.
+Block merging when checks fail: Settings > Rules > Rulesets > New branch ruleset, target `main`, require status checks `test`, `browser-test` and `secret-scan`. GitHub may require a paid plan to enforce this on a private repository. If so, merge only when the checks are green.
 
 CodeQL is skipped on private repositories unless you have GitHub's paid code security add-on. If you do, add a repository variable `ENABLE_CODEQL` set to `true`.
 
@@ -76,7 +76,19 @@ done; echo
 
 ## 6. Web app (Vercel)
 
-Import the repository and set **Root Directory** to `web`. Until phase 2 this is one placeholder page. Check that Vercel's plan terms allow your use before you charge schools.
+1. Vercel > Add New > Project > import the repository.
+2. Set **Root Directory** to `web`. Leave the build settings alone, because `web/vercel.json` holds them.
+3. Add the environment variable `API_URL` with your API address, such as `https://YOUR-API.onrender.com`, with nothing after it. The build stops if it is missing.
+4. Deploy, then put the web address Vercel gives you in `CORS_ORIGINS` on Render, exactly, with no slash at the end.
+
+```bash
+curl -s https://YOUR-WEB.vercel.app/js/config.js | grep YOUR-API
+curl -sI https://YOUR-WEB.vercel.app | grep -i content-security-policy
+```
+
+Both must print a line. Vercel's preview addresses cannot reach the API, because only the address in `CORS_ORIGINS` is allowed.
+
+When `API_URL` changes, deploy the web app again. Check that Vercel's plan terms allow your use before you charge schools.
 
 ## Roll back
 

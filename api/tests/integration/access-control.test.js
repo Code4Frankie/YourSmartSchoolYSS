@@ -15,6 +15,7 @@ const EXPECTED = {
   'POST /auth/password': ['platform_admin', 'school_admin', 'teacher', 'parent'],
   'POST /platform/schools': ['platform_admin'],
   'GET /platform/schools': ['platform_admin'],
+  'GET /platform/schools/:id': ['platform_admin'],
   'PATCH /platform/schools/:id/status': ['platform_admin'],
   'GET /platform/schools/:id/admins': ['platform_admin'],
   'POST /platform/schools/:id/admins/:adminId/reset-password': ['platform_admin'],
@@ -32,6 +33,7 @@ const EXPECTED = {
   'POST /school/alerts/:id/seen': ['school_admin'],
   'POST /school/classes': ['school_admin'],
   'GET /school/classes': ['school_admin', 'teacher'],
+  'GET /school/classes/:id/students': ['school_admin', 'teacher'],
   'PATCH /school/classes/:id/teacher': ['school_admin'],
   'POST /school/students': ['school_admin'],
   'GET /school/students': ['school_admin'],
@@ -57,7 +59,7 @@ beforeAll(async () => {
   callers.parent = { token: await t.login('parent@lafia.test', 'lafia'), slug: 'lafia' };
   callers.anonymous = { slug: 'lafia' };
 });
-afterAll(() => t.stop());
+afterAll(() => t?.stop());
 
 test('every route is in the expected list, and nothing else is', () => {
   expect(routes.map((r) => `${r.method} ${r.path}`).sort()).toEqual(Object.keys(EXPECTED).sort());

@@ -6,7 +6,7 @@ beforeAll(async () => {
   t = await startTestApp({ LOGIN_FAILURE_LIMIT: '3', API_RATE_LIMIT_PER_MINUTE: '20' });
   await t.createPlatformAdmin();
 });
-afterAll(() => t.stop());
+afterAll(() => t?.stop());
 
 const attempt = (password) => t.call('POST', '/auth/login', { body: { email: 'platform@yss.test', password } });
 

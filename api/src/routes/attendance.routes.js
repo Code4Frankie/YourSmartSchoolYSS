@@ -22,9 +22,7 @@ export const attendanceRoutes = [
     roles,
     validate: { query: listAttendanceQuery },
     async handler(req, res) {
-      res.json({
-        records: await attendanceService.getClassAttendance(req.user.schoolId, req.user, req.valid.query),
-      });
+      res.json(await attendanceService.getClassAttendance(req.user.schoolId, req.user, req.valid.query));
     },
   },
 ];

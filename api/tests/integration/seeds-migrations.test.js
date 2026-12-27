@@ -10,7 +10,7 @@ import { startTestApp } from '../helpers/testApp.js';
 
 let t;
 beforeAll(async () => { t = await startTestApp(); });
-afterAll(() => t.stop());
+afterAll(() => t?.stop());
 
 test('migrations are safe to run again', async () => {
   expect(await runMigrations()).toEqual([]);

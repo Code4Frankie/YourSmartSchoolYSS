@@ -15,6 +15,16 @@
 
 `constraints.md` lists what is never collected. The API refuses fields it does not know, and a test checks this for the main items. Free-text attendance notes could still be misused, so schools must tell staff not to write health details there.
 
+## What is kept on a phone or computer
+
+| What | Why | Removed |
+| --- | --- | --- |
+| Class lists with student names and admission numbers, for classes opened in Attendance | To take a register without a connection | At sign-out, or when the app is next opened after the session ends (12 hours at most) |
+| Registers not yet sent: ids, marks and notes, without names | So that no attendance is lost | When sent, or at sign-out after a warning |
+| The person's name, email, school and a sign-in key | To stay signed in | At sign-out |
+
+These are not scrambled beyond the phone's own protection, so staff phones should have a screen lock.
+
 ## Points to settle
 
 From a [summary of the Nigeria Data Protection Act 2023](https://fpf.org/blog/nigerias-new-data-protection-act-explained/), which should be checked against the Act and current guidance:

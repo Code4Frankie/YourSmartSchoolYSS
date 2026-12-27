@@ -23,7 +23,7 @@ beforeAll(async () => {
   await t.call('GET', '/school/Zainab', lafia.as);
   await t.call('POST', '/auth/login', { body: { email: 'Ngozi@lafia.test', password: 'wrong-password', schoolSlug: 'lafia' } });
 });
-afterAll(() => t.stop());
+afterAll(() => t?.stop());
 
 test('every state change leaves an audit entry with who, what, when and from where', async () => {
   const entries = await AuditEntry.find().lean();

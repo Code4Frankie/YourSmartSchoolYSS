@@ -8,7 +8,7 @@ export const createSchoolBody = Joi.object({
   name: shortText(120).min(2).required(),
   slug: slug().invalid(...RESERVED_SLUGS).required(),
   adminEmail: email().required(),
-  adminPassword: newPassword().required(),
+  adminPassword: newPassword(), // left out: a temporary one is made up and shown once
 });
 
 export const schoolStatusBody = Joi.object({

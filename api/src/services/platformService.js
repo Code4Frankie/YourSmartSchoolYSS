@@ -1,6 +1,6 @@
 import { OPEN_SCHOOL_STATUSES, School, User } from '../models/index.js';
 import { conflict, isDuplicateKey, notFound } from '../utils/errors.js';
-import { hashPassword } from '../utils/passwords.js';
+import { hashPassword, temporaryPassword } from '../utils/passwords.js';
 import { containing } from '../utils/text.js';
 import { withAudit } from './auditService.js';
 import { endSessions } from './sessionService.js';
@@ -10,7 +10,8 @@ import { endSessions } from './sessionService.js';
  * without someone who can sign in to it.
  */
 export async function createSchool(context, { name, slug, adminEmail, adminPassword }) {
-  const passwordHash = await hashPassword(adminPassword);
+  const madeUp = adminPassword ? undefined : temporaryPassword();
+  const passwordHash = await hashPassword(adminPassword ?? madeUp);
   try {
     return await withAudit(context, async (session, audit) => {
       const [school] = await School.create([{ name, slug }], { session });
@@ -20,7 +21,7 @@ export async function createSchool(context, { name, slug, adminEmail, adminPassw
       );
       await audit({ schoolId: school._id, action: 'school.created', entity: 'School', entityId: school._id });
       await audit({ schoolId: school._id, action: 'user.created', entity: 'User', entityId: admin._id });
-      return { school, admin };
+      return { school, admin, temporaryPassword: madeUp };
     });
   } catch (err) {
     if (isDuplicateKey(err)) throw conflict('A school with that short name already exists.');
@@ -43,8 +44,14 @@ export async function listSchools({ search, status, page, limit }) {
   return { schools: schools.map(schoolSummary), total, page, limit };
 }
 
+export async function getSchool(schoolId) {
+  const school = await School.findById(schoolId);
+  if (!school) throw notFound('We could not find that school.');
+  return school;
+}
+
 export async function listSchoolAdmins(schoolId) {
-  if (!(await School.exists({ _id: schoolId }))) throw notFound('We could not find that school.');
+  await getSchool(schoolId);
   return User.find({ schoolId, role: 'school_admin' }).sort({ email: 1 });
 }
 

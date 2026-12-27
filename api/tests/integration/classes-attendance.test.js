@@ -17,7 +17,7 @@ beforeAll(async () => {
   studentA = await t.createStudent(lafia.as, { admissionNo: 'LA-001', classId: classA.id });
   studentB = await t.createStudent(jos.as, { admissionNo: 'JO-001', classId: classB.id });
 });
-afterAll(() => t.stop());
+afterAll(() => t?.stop());
 
 const record = (as, classId, records, day = date) => (
   t.call('POST', '/school/attendance', { ...as, body: { classId, date: day, records } })
@@ -74,7 +74,7 @@ describe('Attendance', () => {
   test('the class teacher can record it, and recording again updates it', async () => {
     const first = await record(teacher1.as, classA.id, [{ studentId: studentA.id, status: 'present' }]);
     expect(first.status).toBe(201);
-    expect(first.body).toEqual({ recorded: 1 });
+    expect(first.body).toEqual({ recorded: 1, version: expect.any(String) });
     await record(teacher1.as, classA.id, [{ studentId: studentA.id, status: 'late', note: 'Bus delay' }]);
     const { body } = await read(teacher1.as, classA.id);
     expect(body.records).toHaveLength(1);
@@ -140,6 +140,34 @@ describe('Attendance', () => {
     await record(teacher1.as, classA.id, [{ studentId: studentA.id, status: 'late', note: 'Bus delay' }], day);
     await record(teacher1.as, classA.id, [{ studentId: studentA.id, status: 'present' }], day);
     expect((await read(teacher1.as, classA.id, day)).body.records[0].note).toBeUndefined();
+  });
+
+  test('a register sent late does not overwrite a newer one', async () => {
+    const day = '2026-10-19';
+    const send = (as, status, lastSeen) => t.call('POST', '/school/attendance', {
+      ...as, body: { classId: classA.id, date: day, lastSeen, records: [{ studentId: studentA.id, status }] },
+    });
+    expect((await read(teacher1.as, classA.id, day)).body.version).toBeNull();
+    expect((await send(lafia.as, 'excused', null)).status).toBe(201);
+
+    const late = await send(teacher1.as, 'absent', null);
+    expect(late.status).toBe(409);
+    expect(late.body.errorCode).toBe('REGISTER_CHANGED');
+    const now = (await read(teacher1.as, classA.id, day)).body;
+    expect(now.records[0].status).toBe('excused');
+
+    // The same register sent twice is not a conflict.
+    expect((await send(teacher1.as, 'excused', null)).status).toBe(201);
+    // After looking at the newer one, the teacher may change it.
+    expect((await send(teacher1.as, 'absent', now.version)).status).toBe(201);
+  });
+
+  test('a class list shows its own teacher only the names needed', async () => {
+    const path = `/school/classes/${classA.id}/students`;
+    const mine = await t.call('GET', path, teacher1.as);
+    expect(mine.body.students).toEqual([{ id: studentA.id, firstName: 'Amina', lastName: 'Musa', admissionNo: 'LA-001' }]);
+    expect((await t.call('GET', path, teacher2.as)).status).toBe(404);
+    expect((await t.call('GET', path, jos.as)).status).toBe(404);
   });
 
   test('a badly formed class id is a clean 404', async () => {

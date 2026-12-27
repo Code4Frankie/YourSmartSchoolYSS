@@ -23,6 +23,15 @@ export const classRoutes = [
     },
   },
   {
+    method: 'GET',
+    path: '/school/classes/:id/students',
+    roles: ['school_admin', 'teacher'],
+    validate: { params: idParams },
+    async handler(req, res) {
+      res.json(await classService.listClassStudents(req.user.schoolId, req.user, req.valid.params.id));
+    },
+  },
+  {
     method: 'PATCH',
     path: '/school/classes/:id/teacher',
     roles: ['school_admin'],

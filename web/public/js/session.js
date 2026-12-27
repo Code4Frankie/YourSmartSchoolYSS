@@ -1,0 +1,39 @@
+/**
+ * Who is signed in on this device. The access token stays in memory. The
+ * renewal token is kept on the device, so a teacher can open the app
+ * without a connection, and it stops working when the session ends.
+ */
+const KEY = 'yss.session';
+const SCHOOL_KEY = 'yss.lastSchool';
+
+export function readSession() {
+  try {
+    const session = JSON.parse(localStorage.getItem(KEY));
+    if (!session?.renewalToken) return null;
+    return new Date(session.sessionEndsAt) > new Date() ? session : null;
+  } catch {
+    return null;
+  }
+}
+
+/** True when a session was saved here but has run out. */
+export const hasExpiredSession = () => localStorage.getItem(KEY) !== null && readSession() === null;
+
+export const writeSession = (session) => localStorage.setItem(KEY, JSON.stringify(session));
+export const clearSession = () => localStorage.removeItem(KEY);
+
+export const lastSchool = () => localStorage.getItem(SCHOOL_KEY) || '';
+export const rememberSchool = (slug) => localStorage.setItem(SCHOOL_KEY, slug);
+
+/** Runs `work` in one tab at a time. */
+export const exclusively = (work) => (navigator.locks ? navigator.locks.request('yss-session', work) : work());
+
+/** Calls back when another tab signs out or signs in as someone else. */
+export function onOtherTab(callback) {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== KEY && event.key !== null) return;
+    const before = event.oldValue && JSON.parse(event.oldValue)?.user?.id;
+    const after = event.newValue && JSON.parse(event.newValue)?.user?.id;
+    if (before !== after) callback();
+  });
+}

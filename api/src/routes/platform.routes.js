@@ -20,10 +20,11 @@ export const platformRoutes = [
     roles,
     validate: { body: createSchoolBody },
     async handler(req, res) {
-      const { school, admin } = await platformService.createSchool(auditContext(req), req.valid.body);
+      const { school, admin, temporaryPassword } = await platformService.createSchool(auditContext(req), req.valid.body);
       res.status(201).json({
         school: platformService.schoolSummary(school),
         admin: { id: admin.id, email: admin.email, role: admin.role },
+        temporaryPassword,
       });
     },
   },
@@ -34,6 +35,16 @@ export const platformRoutes = [
     validate: { query: listSchoolsQuery },
     async handler(req, res) {
       res.json(await platformService.listSchools(req.valid.query));
+    },
+  },
+  {
+    method: 'GET',
+    path: '/platform/schools/:id',
+    roles,
+    validate: { params: idParams },
+    async handler(req, res) {
+      const school = await platformService.getSchool(req.valid.params.id);
+      res.json({ school: platformService.schoolSummary(school) });
     },
   },
   {

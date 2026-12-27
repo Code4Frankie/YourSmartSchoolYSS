@@ -1,9 +1,9 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { OPEN_SCHOOL_STATUSES, School, Session, User } from '../models/index.js';
 import { signToken } from './tokenService.js';
 
-const GRACE_MS = 60_000;
-const hash = (secret) => createHash('sha256').update(secret).digest('hex');
+// Keyed with JWT_SECRET, so changing that setting ends every session.
+const hash = (env, secret) => createHmac('sha256', env.jwtSecret).update(`session:${secret}`).digest('hex');
 const same = (a, b) => Boolean(a && b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 /**
@@ -55,8 +55,8 @@ export async function startSession(env, user, dbSession) {
   const now = new Date();
   const [session] = await Session.create([{
     userId: user._id,
-    familyHash: hash(family),
-    renewalHash: hash(secret),
+    familyHash: hash(env, family),
+    renewalHash: hash(env, secret),
     renewedAt: now,
     expiresAt: new Date(now.getTime() + env.sessionHours * 3_600_000),
     isTest: user.isTest,
@@ -74,36 +74,41 @@ export async function openSession(env, { sessionId, userId }) {
 }
 
 /**
- * Swaps a renewal token for a new pair. Each works once. An older one used
- * again suggests a copy was stolen, so the session is ended for everyone
- * holding it. Only the one before is allowed, for a minute, in case an
- * answer was lost. The app must therefore renew one request at a time.
+ * Swaps a renewal token for the next one. The app makes up a random part
+ * and sends it along, so if the answer is lost on a poor connection it can
+ * send exactly the same request again, however much later. An older token
+ * with a different random part means someone else holds a copy, so the
+ * session is ended for everyone.
  *
  * Answers { result }, { reused: session } or {}.
  */
-export async function renewSession(env, renewalToken) {
+export async function renewSession(env, { renewalToken, nextSecret }) {
   const [sessionId, family, given] = renewalToken.split('.');
-  const givenHash = hash(given);
+  const givenHash = hash(env, given);
   const now = new Date();
   const session = await Session.findOne({ _id: sessionId, endedAt: null, expiresAt: { $gt: now } }).lean();
-  if (!session || !same(hash(family), session.familyHash)) return {};
+  if (!session || !same(hash(env, family), session.familyHash)) return {};
 
   const isCurrent = same(givenHash, session.renewalHash);
   const isPrevious = same(givenHash, session.previousHash);
-  const answerWasLost = isPrevious && now - session.renewedAt <= GRACE_MS;
+  // The token being spent is mixed in. Otherwise a thief could choose a secret
+  // already in use, put the session back as it was, and never be noticed.
+  const next = createHash('sha256').update(`${given}.${nextSecret}`).digest('base64url');
+  const nextHash = hash(env, next);
+  const answerWasLost = isPrevious && same(nextHash, session.renewalHash);
   if (!isCurrent && !answerWasLost) return { reused: session };
 
   const account = await loadAccount(env, session.userId);
   if (!account || startedBeforeClosure(session, account.school)) return {};
 
-  const secret = newSecret(32);
-  const renewed = await Session.findOneAndUpdate(
-    { _id: session._id, endedAt: null, renewalHash: session.renewalHash },
-    { $set: { renewalHash: hash(secret), previousHash: givenHash, renewedAt: isCurrent ? now : session.renewedAt } },
-    { returnDocument: 'after' },
-  ).lean();
-  if (!renewed) return { busy: true };
-  return { result: { ...tokens(env, renewed, family, secret), ...describeAccount(account) } };
+  if (isCurrent) {
+    const { matchedCount } = await Session.updateOne(
+      { _id: session._id, endedAt: null, renewalHash: session.renewalHash },
+      { $set: { renewalHash: nextHash, previousHash: givenHash, renewedAt: now } },
+    );
+    if (!matchedCount) return { busy: true };
+  }
+  return { result: { ...tokens(env, session, family, next), ...describeAccount(account) } };
 }
 
 /** Ends sessions. Pass `only` to end just one device's. */

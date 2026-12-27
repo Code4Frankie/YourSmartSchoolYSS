@@ -8,7 +8,7 @@ beforeAll(async () => {
   lafia = await t.createSchool(platform, 'Lafia Academy', 'lafia');
   jos = await t.createSchool(platform, 'Jos International', 'jos');
 });
-afterAll(() => t.stop());
+afterAll(() => t?.stop());
 
 describe('Separation between schools', () => {
   test('a platform admin can create two separate schools', () => {

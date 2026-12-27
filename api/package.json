@@ -1,6 +1,6 @@
 {
   "name": "yss-api",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "YourSmartSchool API: one system shared by many schools, with each school's data kept separate.",
   "type": "module",
@@ -15,13 +15,15 @@
     "seed:demo": "node scripts/seed-demo.js",
     "migrate": "node scripts/migrate.js",
     "lint": "eslint .",
+    "pretest": "node tests/helpers/fetch-database.js",
     "test": "node --experimental-vm-modules --no-warnings node_modules/jest/bin/jest.js",
     "test:unit": "node --experimental-vm-modules --no-warnings node_modules/jest/bin/jest.js tests/unit"
   },
   "jest": {
     "testEnvironment": "node",
     "transform": {},
-    "testTimeout": 60000
+    "testTimeout": 60000,
+    "maxWorkers": "50%"
   },
   "config": {
     "mongodbMemoryServer": {

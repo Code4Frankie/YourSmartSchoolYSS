@@ -11,7 +11,7 @@ beforeAll(async () => {
     admissionNo: 'STU-001', gender: 'female', dateOfBirth: '2016-03-09', guardianPhone: '+234 803 000 0000',
   });
 });
-afterAll(() => t.stop());
+afterAll(() => t?.stop());
 
 const create = (as, body) => t.call('POST', '/school/students', { ...as, body: { firstName: 'Bello', lastName: 'Ahmed', ...body } });
 

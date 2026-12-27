@@ -12,7 +12,7 @@ const sessionSchema = new mongoose.Schema({
   // It tells an old genuine token apart from a made-up one.
   familyHash: { type: String, required: true },
   renewalHash: { type: String, required: true },
-  // The one before, accepted briefly in case an answer was lost on the way.
+  // The one before, accepted only to repeat the very same renewal.
   previousHash: { type: String, default: null },
   renewedAt: { type: Date, required: true },
   expiresAt: { type: Date, required: true },

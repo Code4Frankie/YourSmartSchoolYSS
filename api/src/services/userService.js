@@ -1,11 +1,12 @@
 import { User } from '../models/index.js';
 import { conflict, isDuplicateKey } from '../utils/errors.js';
-import { hashPassword } from '../utils/passwords.js';
+import { hashPassword, temporaryPassword } from '../utils/passwords.js';
 import { withAudit } from './auditService.js';
 
 /** The role is fixed here, so a school admin can never create another admin. */
 export async function createTeacher(context, schoolId, { name, email, password }) {
-  const passwordHash = await hashPassword(password);
+  const madeUp = password ? undefined : temporaryPassword();
+  const passwordHash = await hashPassword(password ?? madeUp);
   try {
     return await withAudit(context, async (session, audit) => {
       const [teacher] = await User.create(
@@ -13,7 +14,7 @@ export async function createTeacher(context, schoolId, { name, email, password }
         { session },
       );
       await audit({ action: 'user.created', entity: 'User', entityId: teacher._id });
-      return teacher;
+      return { teacher, temporaryPassword: madeUp };
     });
   } catch (err) {
     if (isDuplicateKey(err)) throw conflict('An account with that email already exists in your school.');

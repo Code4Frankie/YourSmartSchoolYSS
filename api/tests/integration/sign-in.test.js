@@ -13,7 +13,7 @@ beforeAll(async () => {
   lafia = await t.createSchool(platform, 'Lafia Academy', 'lafia');
   teacher = await t.createTeacher(lafia.as, 1);
 });
-afterAll(() => t.stop());
+afterAll(() => t?.stop());
 
 describe('Sign-in', () => {
   test('works, and never returns the password hash', async () => {

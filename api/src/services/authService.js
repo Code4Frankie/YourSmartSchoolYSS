@@ -64,8 +64,8 @@ export async function login(env, context, { email, password, schoolSlug }) {
 }
 
 /** Swaps a renewal token for a new pair of tokens. */
-export async function renew(env, context, { renewalToken }) {
-  const { result, reused, busy } = await renewSession(env, renewalToken);
+export async function renew(env, context, request) {
+  const { result, reused, busy } = await renewSession(env, request);
   if (result) return result;
   if (busy) throw new AppError(409, 'TRY_AGAIN', 'Please try that again.');
   if (reused) {
@@ -112,14 +112,14 @@ export async function changePassword(env, context, user, { currentPassword, newP
     });
     throw withAuditContext(wrong(), context);
   }
-  if (currentPassword === newPassword) throw badRequest('Choose a password you are not using now.');
+  if (currentPassword === newPassword) throw badRequest('Choose a password you are not using now.', 'PASSWORD_UNCHANGED');
 
   const passwordHash = await hashPassword(newPassword);
   return withAudit(context, async (session, audit) => {
     // Checked again here, because wrong guesses sent at the same moment may
-    // have locked the account, or an admin may have reset the password.
+    // have locked the account, or an admin may have reset or suspended it.
     const { matchedCount } = await User.updateOne(
-      { _id: user.userId, passwordHash: account.passwordHash, ...notLocked(new Date()) },
+      { _id: user.userId, status: 'active', passwordHash: account.passwordHash, ...notLocked(new Date()) },
       { $set: { passwordHash, mustChangePassword: false, failedLogins: 0, lockedUntil: null } },
       { session },
     );
