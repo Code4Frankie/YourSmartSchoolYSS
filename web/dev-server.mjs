@@ -33,7 +33,10 @@ export function serve({ port = 3000, apiUrl = 'http://localhost:4000', out = joi
       res.end('Not found');
     }
   });
-  return new Promise((done) => { server.listen(port, host, () => done(server)); });
+  return new Promise((done, failed) => {
+    server.once('error', failed);
+    server.listen(port, host, () => done(server));
+  });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

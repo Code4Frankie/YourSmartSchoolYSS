@@ -9,6 +9,9 @@ export { FinalReports, ScoreSheet, TermRemark } from './ScoreSheet.js';
 export { Student, STUDENT_STATUSES } from './Student.js';
 export { Attendance } from './Attendance.js';
 export { Announcement, AUDIENCES, Consent, CONSENT_DECISIONS, ParentLink } from './Family.js';
+export {
+  CANCEL_REASONS, FeePlan, Invoice, INVOICE_CANCEL_REASONS, Payment, PAYMENT_METHODS,
+} from './Fee.js';
 export { Session } from './Session.js';
 export { Alert } from './Alert.js';
 export { AuditEntry } from './AuditEntry.js';

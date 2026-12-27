@@ -1,6 +1,6 @@
 # YourSmartSchool
 
-One secure system that many Nigerian schools share to manage students, classes and attendance, with results, parents and fees to follow. Each school's data stays separate.
+One secure system that many Nigerian schools share to manage students, classes, attendance, results, parents and fees. Each school's data stays separate.
 
 | Folder | What it holds |
 | --- | --- |
@@ -9,6 +9,17 @@ One secure system that many Nigerian schools share to manage students, classes a
 | `e2e/` | Browser tests that drive the web app against the real API |
 | `docs/` | Runbook, privacy brief |
 | `context.md`, `requirements.md`, `constraints.md`, `decisions.md` | What we are building and why. Please keep these current |
+
+## See it working, with invented data
+
+You need Node 22.12 or newer, and nothing else. From the repo root:
+
+```bash
+npm --prefix api ci
+npm --prefix api run demo
+```
+
+Open the address it prints. It also prints a password for a school admin, a teacher, a parent and the platform admin. The first time, it downloads MongoDB (about 400 MB) unless the tests already did. Nothing is kept: stopping it with Ctrl+C throws everything away.
 
 ## Run it on your machine
 
@@ -42,7 +53,7 @@ npm --prefix api run dev
 
 A plain local MongoDB will not work unless it runs as a replica set. Atlas and the Docker setup already do.
 
-## Try it with invented data
+## Invented data on your own database
 
 Set `DEMO_MODE=true` in `api/.env`, restart the API, then:
 

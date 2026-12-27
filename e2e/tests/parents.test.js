@@ -1,25 +1,18 @@
 import { expect, test } from '@playwright/test';
 import { checkPage } from './checks.js';
-import { api, makeSchool, PASSWORD, signIn } from './helpers.js';
-
-const Y = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date()).slice(0, 4));
-const terms = [[`${Y - 1}-09-10`, `${Y - 1}-12-15`], [`${Y}-01-01`, `${Y}-12-30`], [`${Y}-12-31`, `${Y}-12-31`]]
-  .map(([startsOn, endsOn]) => ({ startsOn, endsOn }));
+import { api, makeSchool, PASSWORD, signIn, startYear, today } from './helpers.js';
 
 /** A school whose class has final results, so there is a report card to open. */
 async function schoolWithResults() {
   const school = await makeSchool();
   const { admin, cls, students } = school;
-  const { year } = await api('POST', '/school/years', { ...admin, body: { name: `${Y - 1}/${Y}`, terms } });
-  await api('POST', `/school/years/${year.id}/start`, { ...admin, body: {} });
-  const { term } = (await api('GET', '/school/dashboard', admin)).today;
+  const term = await startYear(school);
   const { subject } = await api('POST', '/school/subjects', { ...admin, body: { name: 'Mathematics' } });
   await api('PUT', `/school/classes/${cls.id}/subjects`, { ...admin, body: { subjects: [{ subjectId: subject.id, teacherId: null }] } });
   const scores = students.map((s) => ({ studentId: s.id, values: [20, 15, 45] }));
   await api('PUT', '/school/results/sheet', { ...admin, body: { classId: cls.id, subjectId: subject.id, term, revision: 0, scores } });
   await api('PUT', '/school/results/lock', { ...admin, body: { classId: cls.id, term, locked: true } });
-  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date());
-  await api('POST', '/school/attendance', { ...admin, body: { classId: cls.id, date, records: students.map((s) => ({ studentId: s.id, status: 'late' })) } });
+  await api('POST', '/school/attendance', { ...admin, body: { classId: cls.id, date: today(), records: students.map((s) => ({ studentId: s.id, status: 'late' })) } });
   return school;
 }
 
@@ -92,7 +85,7 @@ test('a parent is linked, agrees, switches child and opens a report card @wide',
   const card = parent.getByRole('article', { name: 'Report card for Bravo, Test' });
   await expect(card).toContainText('80%');
   await checkPage(parent, 'Report card');
-  await expect(parent.getByText('Alpha')).toBeHidden();
+  await expect(parent.getByRole('main').getByText('Alpha')).toBeHidden();
 
   // Unlinking closes the door straight away.
   await page.goto(`/#/students/${bravo.id}`);

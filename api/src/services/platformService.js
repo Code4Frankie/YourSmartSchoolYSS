@@ -37,11 +37,14 @@ export async function listSchools({ search, status, page, limit }) {
   const query = {};
   if (status) query.status = status;
   if (search) query.$or = [{ name: containing(search) }, { slug: containing(search) }];
-  const [schools, total] = await Promise.all([
+  const [schools, total, counts] = await Promise.all([
     School.find(query).sort({ name: 1, _id: 1 }).skip((page - 1) * limit).limit(limit),
     School.countDocuments(query),
+    School.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
   ]);
-  return { schools: schools.map(schoolSummary), total, page, limit };
+  return {
+    schools: schools.map(schoolSummary), total, page, limit, counts: Object.fromEntries(counts.map((c) => [c._id, c.count])),
+  };
 }
 
 export async function getSchool(schoolId) {

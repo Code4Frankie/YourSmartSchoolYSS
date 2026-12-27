@@ -122,7 +122,7 @@ export function showPassword({ name, email, password }) {
 /** A table on a wide screen, and one card for each row on a phone. */
 export function table(caption, columns, rows, empty = 'Nothing here yet.') {
   if (rows.length === 0) return h('p', { class: 'empty' }, empty);
-  return h('table', {},
+  return h('table', { class: columns.length > 3 && 'full' },
     h('caption', { class: 'hidden-text' }, caption),
     h('thead', {}, h('tr', {}, columns.map((c) => h('th', { scope: 'col' }, c)))),
     h('tbody', {}, rows.map((cells) => h('tr', {}, cells.map((cell, i) => h('td', { 'data-label': columns[i] }, cell))))));
@@ -138,6 +138,12 @@ export function pager({ page, limit, total }, linkTo) {
     page < last && h('a', { class: 'button', href: linkTo(page + 1) }, 'Next'));
 }
 
+/** How much of a whole, as a bar with the same thing in words under it. */
+export function bar(part, whole, text) {
+  const id = uniqueId('bar');
+  return h('div', { class: 'bar' }, h('progress', { max: String(whole || 1), value: String(part), 'aria-labelledby': id }), h('p', { id }, text));
+}
+
 export const tag = (text, kind = '') => h('span', { class: `tag ${kind}` }, text);
 
 const ZONE = 'Africa/Lagos';
@@ -151,6 +157,9 @@ export const showDate = (day) => new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
 }).format(new Date(`${day}T00:00:00Z`));
 export const fullName = (person) => `${person.lastName}, ${person.firstName}`;
+
+/** The first letters of a name, for a round picture. */
+export const initials = (name) => name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((part) => [...part][0].toUpperCase()).join('');
 
 /** Leaves out what was not filled in. */
 export const filled = (values) => Object.fromEntries(Object.entries(values)

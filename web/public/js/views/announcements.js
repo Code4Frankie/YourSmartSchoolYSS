@@ -13,6 +13,12 @@ export function announcementList(items, { level = 'h2', actions = () => null } =
     actions(a)));
 }
 
+/** Titles only, for the side of a first page. */
+export const newsLines = (items) => (items.length === 0
+  ? h('p', { class: 'empty' }, 'No announcements yet.')
+  : [h('ul', { class: 'lines' }, items.map((a) => h('li', {}, h('strong', {}, a.title), h('span', {}, showTime(a.at))))),
+    h('p', {}, h('a', { href: '#/announcements' }, 'All announcements'))]);
+
 export async function announcementsView({ session, query, refresh }) {
   const admin = session.user.role === 'school_admin';
   const load = () => call('GET', '/school/announcements', { query: { page: Number(query.get('page')) || 1, limit: 10 } });

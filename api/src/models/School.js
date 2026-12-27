@@ -16,6 +16,8 @@ const schoolSchema = new mongoose.Schema({
   // Goes up with each change that must wait its turn, such as placing a student
   // while a year starts, or a remark while results are locked.
   turns: { type: Number, default: undefined },
+  // The last invoice and receipt numbers used.
+  counters: { type: new mongoose.Schema({ invoice: Number, receipt: Number }, { _id: false }), default: undefined },
   // How scores are made up. Unset means the defaults in gradingService.
   grading: {
     type: new mongoose.Schema({

@@ -35,6 +35,7 @@ Open **Security alerts** in the web app, and mark each one as seen. They also ap
 | `accounts_locked` | Three or more accounts locked in one school | Ask the school whether staff are struggling. If not, treat it as an attack |
 | `admin_locked` | An admin account was locked | Call that person on a number you already have |
 | `session_reused` | Two devices used the same sign-in, so it was ended | Ask the person to sign in again and change their password. Check for a lost or shared device |
+| `bulk_export` | One person took out every student or parent, or 100 rows or more in a day | Look in the audit log for who it was. Ask them if you do not know why |
 | `admin_password_reset` | The platform reset a school admin's password | If the school did not ask for it, suspend the account and investigate |
 
 ## Forgotten passwords
@@ -94,6 +95,34 @@ Unlocking is written to the audit log. If a parent questions a result, look ther
 **Consent:** parents are asked when they sign in. Record a signed paper form on the student's page. To find withdrawals, open the **Audit log** and choose **Consent withdrawn**. Nothing is removed by itself, so speak to the parent.
 
 **Changing the consent wording:** edit the text and its version in `web/public/js/views/family.js`, and the same version in `api/src/services/parentService.js`. Deploy both together. Earlier decisions keep the version they were made with. Nobody is asked again by itself.
+
+## Fees
+
+An accountant should check this process, and what must be on an invoice or receipt, before a school relies on it.
+
+1. Under **Fees**, choose the term, open each class with **Set fees** and list what every student pays.
+2. **Make invoices**. Doing it again only adds students who joined since. Changing the fees later does not change invoices already made.
+3. For a discount or an extra, open the student's invoice and use **Change this invoice**.
+4. When money arrives, open the invoice and **Record a payment**. The parent sees the receipt straight away.
+5. **Who still owes** lists unpaid invoices. Choose **All years** to see old debts.
+
+- **A mistake** is cancelled with a reason, never deleted. Everyone who can see the invoice can see the cancelled payment too.
+- **If the connection drops** while you record a payment, send the same form again. It is recorded once.
+- **An overpayment** is refused. Record the rest on the student's next invoice.
+- **Watching for fraud:** the software cannot know about cash that was never recorded. Link parents to their children, because they can compare what they paid with their invoice. Compare bank statements with the payments, and look at **Payment cancelled** and **Invoice cancelled** in the audit log.
+
+## Bringing lists in and taking them out
+
+**Bringing in:** open **Import and export**, choose the kind of list, and download the sample file. Add classes first, then students, then parents.
+
+1. Fill in the sample and save it as CSV. In Excel choose "CSV UTF-8". At most 500 rows in one file.
+2. Choose the file. Problems are listed with their line, and nothing is saved until all are corrected.
+3. Look at what was read. For parents, check that each one has the right child, because they will see that child's results and fees.
+4. For teachers and parents, download the temporary passwords. They are shown once. Give each person only their own, then delete the file.
+
+- **If the connection drops while saving:** look at the list first. If the people are there, use **Lost the passwords?** on the same page. It works for people added in the last day who have not signed in.
+- **Taking out:** each download is in the audit log. The file is no longer protected by the app, so keep it safe and delete it afterwards.
+- Reading the student list on the screen, page by page, is not logged as a download.
 
 ## If a secret leaks
 

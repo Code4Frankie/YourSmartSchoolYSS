@@ -1,7 +1,11 @@
 import { call } from '../api.js';
+import { icon } from '../icons.js';
+import { showMoney } from '../money.js';
 import {
-  confirm, field, filled, form, fullName, h, heading, nameHeading, pager, say, showPassword, showTime, table, tag, today,
+  bar, confirm, field, filled, form, fullName, h, heading, nameHeading, pager, say, showDate, showPassword, showTime, table, tag, today,
 } from '../ui.js';
+import { newsLines } from './announcements.js';
+import { studentInvoices } from './fees.js';
 import { studentFamily } from './parents.js';
 import { classSubjects } from './subjects.js';
 import { termName } from './years.js';
@@ -16,19 +20,52 @@ const classOptions = (classes, first) => [['', first], ...classes.map((c) => [c.
 
 export async function homeView({ session }) {
   if (session.user.role === 'teacher') return (await import('./attendance.js')).classesForAttendance({ session });
-  const [{ stats, school, today: day }, { total: open }] = await Promise.all([
+  const [{ stats, today: day, classes, fees }, { total: open }, { announcements }] = await Promise.all([
     call('GET', '/school/dashboard'), call('GET', '/school/alerts', { query: { status: 'open', limit: 1 } }),
+    call('GET', '/school/announcements', { query: { limit: 3 } }),
   ]);
-  const number = (value, label, href) => h('li', {}, h('a', { href }, h('strong', {}, String(value)), h('span', {}, label)));
+  const number = (value, label, href, picture) => h('li', {}, h('a', { href }, icon(picture), h('strong', {}, String(value)), h('span', {}, label)));
+  const taken = classes.filter((c) => c.marked > 0);
+  const add = (list, name) => list.reduce((sum, c) => sum + c[name], 0);
+  const isSchoolDay = day.state === 'open' && stats.students > 0;
   return [
-    heading(school.name),
-    day.year && h('p', {}, `${day.term ? `${termName(day.term)}, ` : 'Not in term. '}${day.year}`),
+    h('div', { class: 'hero' },
+      heading(session.user.name ? `Welcome, ${session.user.name}` : 'Welcome'),
+      h('p', {}, `${showDate(today())}. ${day.year ? `${day.term ? `${termName(day.term)}, ` : 'Not in term. '}${day.year}` : ''}`)),
     !day.year && stats.classes > 0 && h('p', { class: 'notice' }, h('a', { href: '#/years' }, 'Set up your school year and its terms')),
     open > 0 && h('p', { class: 'notice bad' }, h('a', { href: '#/alerts' }, open === 1 ? 'There is 1 security alert to look at' : `There are ${open} security alerts to look at`)),
     h('ul', { class: 'cards numbers' },
-      number(stats.students, 'active students', '#/students'),
-      number(stats.classes, 'classes', '#/classes'),
-      number(stats.teachers, 'teachers', '#/teachers')),
+      number(stats.students, 'active students', '#/students', 'students'),
+      number(stats.classes, 'classes', '#/classes', 'classes'),
+      number(stats.teachers, 'teachers', '#/teachers', 'teachers')),
+    stats.classes > 0 && h('div', { class: 'columns' },
+      h('section', { class: 'panel' },
+        h('h2', {}, "Today's attendance"),
+        isSchoolDay ? [
+          taken.length > 0 && bar(add(taken, 'here'), add(taken, 'marked'), `${add(taken, 'here')} of ${add(taken, 'marked')} students are here`),
+          h('p', { class: 'hint' }, `${taken.length} of ${stats.classes} registers taken.`),
+          table("Today's attendance", ['Class', 'Students', 'Here today'], classes.map((c) => [
+            h('a', { href: `#/attendance/${c.id}/${today()}` }, c.name), String(c.students),
+            c.marked > 0 ? `${c.here} of ${c.marked}` : tag('Not taken', 'warn'),
+          ])),
+        ] : h('p', { class: 'empty' }, stats.students > 0 ? 'The school is on a break today.' : 'Add your students to take registers.')),
+      h('div', {},
+        h('section', { class: 'panel' },
+          h('h2', {}, fees ? `Fees, ${termName(fees.term)}` : 'Fees'),
+          fees ? [
+            bar(fees.paid, fees.total, `${showMoney(fees.paid)} received of ${showMoney(fees.total)}`),
+            h('p', { class: 'hint' }, `${showMoney(fees.total - fees.paid)} still owed.`),
+            h('p', {}, h('a', { href: `#/invoices?term=${fees.term}&state=owing` }, 'See who still owes')),
+          ] : h('p', {}, h('a', { href: '#/fees' }, 'Set fees and make invoices'))),
+        h('section', { class: 'panel' },
+          h('h2', {}, 'Shortcuts'),
+          h('div', { class: 'actions' },
+            h('a', { class: 'button', href: '#/students/new' }, 'Add a student'),
+            h('a', { class: 'button', href: '#/announcements' }, 'Write an announcement'),
+            h('a', { class: 'button', href: '#/data' }, 'Import a list'))),
+        h('section', { class: 'panel' },
+          h('h2', {}, 'Latest announcements'),
+          newsLines(announcements)))),
     stats.classes === 0 && h('section', {},
       h('h2', {}, 'Getting started'),
       h('ol', {},
@@ -118,6 +155,7 @@ export async function studentView({ params: [id], go }) {
     history.length > 0 && h('section', {},
       h('h2', {}, 'Classes by year'),
       h('ul', {}, history.map((e) => h('li', {}, `${e.year}: ${e.class}`)))),
+    !isNew && await studentInvoices(id),
     !isNew && await studentFamily(student),
   ];
 }

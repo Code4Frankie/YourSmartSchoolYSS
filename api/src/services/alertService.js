@@ -6,6 +6,9 @@ import { withAudit } from './auditService.js';
 const WINDOW_MS = 15 * 60_000;
 const FAILURES_FROM_ONE_ADDRESS = 10;
 const LOCKED_IN_ONE_SCHOOL = 3;
+const ROWS_TAKEN_OUT = 100;
+const DAY_MS = 24 * 60 * 60_000;
+const WHOLE_LISTS = ['students.exported', 'parents.exported'];
 const FAILURES = ['auth.sign_in_failed', 'auth.account_locked', 'auth.password_change_failed'];
 
 /** Waits for alert work. A problem there is logged, and never changes the answer. */
@@ -51,6 +54,18 @@ export async function checkFailedSignIn(log, { sourceRef, schoolId, actorRole, r
   if (lockedNow && ['platform_admin', 'school_admin'].includes(actorRole)) {
     await raiseAlert(log, { kind: 'admin_locked', key: requestId, schoolId, sourceRef, isTest });
   }
+}
+
+/**
+ * Tells the school when one person takes out a lot of data in a day, or
+ * everyone's contact details, however small the school is.
+ */
+export async function checkExports(log, { schoolId, actorId, sourceRef, isTest }) {
+  const at = { $gte: new Date(Date.now() - DAY_MS) };
+  const taken = await AuditEntry.find({ schoolId, actorId, action: /\.exported$/, at }).select('action count').lean();
+  const count = taken.reduce((sum, e) => sum + e.count, 0);
+  const everyone = taken.some((e) => WHOLE_LISTS.includes(e.action) && e.count > 0);
+  if (everyone || count >= ROWS_TAKEN_OUT) await raiseAlert(log, { kind: 'bulk_export', key: actorId, count, schoolId, sourceRef, isTest });
 }
 
 /** `scope` is { schoolId } for a school, or {} for the platform. */

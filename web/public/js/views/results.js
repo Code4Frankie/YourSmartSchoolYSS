@@ -4,10 +4,10 @@ import {
 } from '../ui.js';
 import { termName } from './years.js';
 
-const TERM_CHOICES = [1, 2, 3].map((n) => [String(n), termName(n)]);
+export const TERM_CHOICES = [1, 2, 3].map((n) => [String(n), termName(n)]);
 
 /** The term asked for, or the one today is in. */
-function chooseTerm(years, asked) {
+export function chooseTerm(years, asked) {
   if (['1', '2', '3'].includes(asked)) return Number(asked);
   const current = years.find((y) => y.status === 'current');
   return Math.max(1, current?.terms.filter((t) => t.startsOn <= today()).length ?? 1);
@@ -70,7 +70,7 @@ export async function resultsView({ session, query, go, refresh }) {
     heading('Results'),
     h('p', {}, year),
     field('Term', 'term', { value: String(term), options: TERM_CHOICES, onchange: (e) => go(`#/results?term=${e.target.value}`) }),
-    sections.length > 0 ? sections : h('p', { class: 'empty' }, admin
+    sections.length > 0 ? h('div', { class: 'grid' }, sections) : h('p', { class: 'empty' }, admin
       ? 'There are no classes yet.' : 'You do not teach any subject yet. Ask your school office to add you.'),
   ];
 }

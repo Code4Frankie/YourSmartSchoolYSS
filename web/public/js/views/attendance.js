@@ -1,9 +1,33 @@
+import { call } from '../api.js';
 import { discardRegister, keptStudents, loadClasses, loadRegister, saveRegister } from '../registers.js';
 import { listWaiting, readWaiting } from '../store.js';
 import { clearUnsaved, field, form, fullName, h, heading, say, setUnsaved, showDate, table, tag, today, uniqueId } from '../ui.js';
+import { newsLines } from './announcements.js';
+import { chooseTerm } from './results.js';
 import { termName } from './years.js';
 
 const MARKS = [['present', 'Present'], ['absent', 'Absent'], ['late', 'Late'], ['excused', 'Excused']];
+
+/** Fills a part of the page when it arrives, so a slow network never holds up the register. */
+function later(load) {
+  const box = h('div', {});
+  load().then((parts) => box.replaceChildren(...[parts].flat())).catch(() => {});
+  return box;
+}
+
+async function subjectsToMark() {
+  const term = chooseTerm((await call('GET', '/school/years')).years);
+  const { sheets } = await call('GET', '/school/results', { query: { term } });
+  return h('section', { class: 'panel' },
+    h('h2', {}, `Your subjects, ${termName(term)}`),
+    table('Your subjects', ['Subject', 'Class', 'Complete'], sheets.map((s) => [
+      h('a', { href: `#/results/${s.classId}/${s.subjectId}/${term}`, 'aria-label': `${s.subject}, ${s.class}` }, s.subject), s.class,
+      s.locked ? tag('Locked', 'good') : `${s.complete} of ${s.students}`,
+    ]), 'You do not teach a subject yet.'));
+}
+
+const latestNews = async () => h('section', { class: 'panel' },
+  h('h2', {}, 'Announcements'), newsLines((await call('GET', '/school/announcements', { query: { limit: 3 } })).announcements));
 
 const describe = (record) => (record ? `${record.status}${record.note ? `, note: ${record.note}` : ''}` : 'not marked');
 
@@ -12,6 +36,7 @@ export async function classesForAttendance({ session }) {
   const { classes, fromDevice } = await loadClasses(userId);
   const waiting = await listWaiting(userId);
   const nameOf = new Map(classes.map((c) => [c.id, c.label]));
+  const teacher = session.user.role === 'teacher';
   return [
     heading('Attendance'),
     fromDevice && h('p', { class: 'notice' }, 'No connection. You can still take registers for classes you have opened on this device before.'),
@@ -21,11 +46,12 @@ export async function classesForAttendance({ session }) {
         h('a', { href: `#/attendance/${w.classId}/${w.date}` }, `${nameOf.get(w.classId) ?? 'A class'}, ${showDate(w.date)}`),
         ' ', w.problem ? tag('Needs you to look', 'bad') : tag('Waiting for a connection', 'warn'))))),
     classes.length === 0
-      ? h('p', { class: 'empty' }, session.user.role === 'teacher'
+      ? h('p', { class: 'empty' }, teacher
         ? 'You have no class yet. Ask your school office to make you a class teacher.'
         : 'There are no classes yet. Add one under Classes.')
       : h('ul', { class: 'cards' }, classes.map((c) => h('li', {}, h('a', { href: `#/attendance/${c.id}/${today()}` },
         h('strong', {}, c.label), h('span', {}, "Take today's register"))))),
+    teacher && !fromDevice && h('div', { class: 'columns' }, later(subjectsToMark), later(latestNews)),
   ];
 }
 

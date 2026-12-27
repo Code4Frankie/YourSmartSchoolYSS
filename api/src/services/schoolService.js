@@ -1,19 +1,38 @@
-import { Class, Student, User } from '../models/index.js';
+import { Attendance, Class, Invoice, Student, User } from '../models/index.js';
 import { schoolToday } from '../utils/dates.js';
-import { describeDay } from './yearService.js';
+import { currentTerm, describeDay } from './yearService.js';
 
 /** Totals for the school admin's first screen. */
 export async function getDashboard(school) {
   const schoolId = school._id;
-  const [students, teachers, classes, today] = await Promise.all([
-    Student.countDocuments({ schoolId, status: 'active' }),
+  const date = schoolToday();
+  const [inClasses, teachers, classes, today, marks, term] = await Promise.all([
+    Student.aggregate([{ $match: { schoolId, status: 'active' } }, { $group: { _id: '$classId', count: { $sum: 1 } } }]),
     User.countDocuments({ schoolId, role: 'teacher', status: 'active' }),
-    Class.countDocuments({ schoolId }),
-    describeDay(schoolId, schoolToday()),
+    Class.find({ schoolId }).sort({ name: 1, section: 1 }),
+    describeDay(schoolId, date),
+    Attendance.aggregate([
+      { $match: { schoolId, date } }, { $group: { _id: { cls: '$classId', status: '$status' }, count: { $sum: 1 } } },
+    ]),
+    currentTerm(schoolId),
   ]);
+  const sum = (list) => list.reduce((total, x) => total + x.count, 0);
+  const isHere = (m) => ['present', 'late'].includes(m._id.status);
+  const [bills] = term ? await Invoice.aggregate([
+    { $match: { schoolId, yearId: term.yearId, term: term.term, cancelled: false } },
+    { $group: { _id: null, total: { $sum: '$total' }, paid: { $sum: '$paid' } } },
+  ]) : [];
   return {
     school: { id: String(schoolId), name: school.name, slug: school.slug, status: school.status },
-    stats: { students, teachers, classes },
+    stats: { students: sum(inClasses), teachers, classes: classes.length },
     today,
+    classes: classes.map((cls) => {
+      const own = marks.filter((m) => String(m._id.cls) === cls.id);
+      return {
+        id: cls.id, name: cls.label, students: sum(inClasses.filter((c) => String(c._id) === cls.id)), marked: sum(own), here: sum(own.filter(isHere)),
+      };
+    }),
+    // In kobo. Null until there is an invoice this term.
+    fees: bills ? { term: term.term, total: bills.total, paid: bills.paid } : null,
   };
 }

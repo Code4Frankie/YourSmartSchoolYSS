@@ -1,15 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { checkPage } from './checks.js';
-import { api, makeSchool, signIn } from './helpers.js';
-
-const Y = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date()).slice(0, 4));
-const terms = [[`${Y - 1}-09-10`, `${Y - 1}-12-15`], [`${Y}-01-01`, `${Y}-12-30`], [`${Y}-12-31`, `${Y}-12-31`]]
-  .map(([startsOn, endsOn]) => ({ startsOn, endsOn }));
+import { api, makeSchool, signIn, startYear } from './helpers.js';
 
 test('from subjects to printed report cards @wide', async ({ page, browser }, info) => {
   const school = await makeSchool();
-  const { year } = await api('POST', '/school/years', { ...school.admin, body: { name: `${Y - 1}/${Y}`, terms } });
-  await api('POST', `/school/years/${year.id}/start`, { ...school.admin, body: {} });
+  const term = await startYear(school);
 
   await signIn(page, 'admin@school.test', school.slug);
   await expect(page.getByText('active students')).toBeVisible();
@@ -108,9 +103,8 @@ test('from subjects to printed report cards @wide', async ({ page, browser }, in
   expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(3);
 
   await teacher.reload();
-  await teacher.goto(`/#/results/${school.cls.id}/${await subjectId(school)}/${await term(school)}`);
+  await teacher.goto(`/#/results/${school.cls.id}/${await subjectId(school)}/${term}`);
   await expect(teacher.getByText('These results are locked.')).toBeVisible();
 });
 
 const subjectId = async (school) => (await api('GET', '/school/subjects', school.admin)).subjects.find((s) => s.name === 'Mathematics').id;
-const term = async (school) => (await api('GET', '/school/dashboard', school.admin)).today.term;

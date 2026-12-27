@@ -1,6 +1,6 @@
 {
   "name": "yss-api",
-  "version": "1.5.0",
+  "version": "1.7.0",
   "private": true,
   "description": "YourSmartSchool API: one system shared by many schools, with each school's data kept separate.",
   "type": "module",
@@ -13,6 +13,7 @@
     "dev": "node --watch src/server.js",
     "seed": "node scripts/seed.js",
     "seed:demo": "node scripts/seed-demo.js",
+    "demo": "node scripts/demo.js",
     "migrate": "node scripts/migrate.js",
     "lint": "eslint .",
     "pretest": "node tests/helpers/fetch-database.js",

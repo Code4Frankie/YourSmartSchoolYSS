@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 
 export const PASSWORD = 'Correct-Horse-Battery-9';
 export const PLATFORM_EMAIL = 'platform@yss.test';
-const API = 'http://localhost:4100/api/v1';
+// Set E2E_PORT to run two sets of browser tests side by side.
+export const WEB_PORT = Number(process.env.E2E_PORT ?? 3100);
+export const API_PORT = WEB_PORT + 1000;
+const API = `http://localhost:${API_PORT}/api/v1`;
 
 /** Calls the API directly, to set a test up or to check what was saved. */
 export async function api(method, path, { token, slug, body } = {}) {
@@ -57,4 +60,17 @@ export async function fillSignIn(page, email, slug, password = PASSWORD) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+const lagosDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' });
+export const today = () => lagosDay.format(new Date());
+
+/** Starts a school year that today is in, and answers the term. */
+export async function startYear({ admin }) {
+  const Y = Number(today().slice(0, 4));
+  const terms = [[`${Y - 1}-09-10`, `${Y - 1}-12-15`], [`${Y}-01-01`, `${Y}-12-30`], [`${Y}-12-31`, `${Y}-12-31`]]
+    .map(([startsOn, endsOn]) => ({ startsOn, endsOn }));
+  const { year } = await api('POST', '/school/years', { ...admin, body: { name: `${Y - 1}/${Y}`, terms } });
+  await api('POST', `/school/years/${year.id}/start`, { ...admin, body: {} });
+  return (await api('GET', '/school/dashboard', admin)).today.term;
 }

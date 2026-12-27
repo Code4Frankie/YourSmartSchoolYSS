@@ -1,7 +1,7 @@
 import { changePassword, signIn, signOut } from '../api.js';
 import { lastSchool, readSession, rememberSchool } from '../session.js';
 import { clearLists, clearWaiting, listWaiting } from '../store.js';
-import { confirm, field, form, h, heading, say } from '../ui.js';
+import { clearUnsaved, confirm, field, form, h, hasUnsaved, heading, say } from '../ui.js';
 
 export function signInView({ go }) {
   const platform = h('input', { type: 'checkbox', id: 'platform', onchange: () => { school.hidden = platform.checked; } });
@@ -9,7 +9,16 @@ export function signInView({ go }) {
     value: lastSchool(), hint: 'Your school gave you this, for example lafia-academy.',
     autocapitalize: 'none', spellcheck: 'false', autocomplete: 'organization',
   });
-  return h('div', { class: 'narrow' },
+  const promise = (text) => h('li', {}, text);
+  return h('div', { class: 'sign-in' }, h('div', { class: 'welcome' },
+    h('img', { src: '/icons/logo.svg', alt: '', width: '112', height: '112' }),
+    h('p', { class: 'welcome-name' }, 'YourSmartSchool'),
+    h('p', {}, 'One place for the whole school.'),
+    h('ul', {},
+      promise('Registers, results and report cards'),
+      promise('Fees, invoices and receipts'),
+      promise('Parents who always know how their child is doing'))),
+  h('div', { class: 'narrow' },
     h('p', { class: 'brand' }, h('img', { src: '/icons/logo.svg', alt: '', width: '96', height: '96' }), 'YourSmartSchool'),
     heading('Sign in'),
     form({
@@ -29,7 +38,7 @@ export function signInView({ go }) {
     field('Email', 'email', { type: 'email', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }),
     field('Password', 'password', { type: 'password', autocomplete: 'current-password' }),
     h('div', { class: 'check' }, platform, h('label', { for: 'platform' }, 'I manage the YourSmartSchool platform'))),
-    h('p', { class: 'hint' }, 'Forgotten your password? Ask your school office to reset it.'));
+    h('p', { class: 'hint' }, 'Forgotten your password? Ask your school office to reset it.')));
 }
 
 export function passwordView({ go, session }) {
@@ -60,6 +69,9 @@ export function passwordView({ go, session }) {
 
 /** Signs out and removes everything about this person from the device. */
 export async function leave(go, { everywhere = false } = {}) {
+  if (hasUnsaved() && !(await confirm({
+    title: 'Sign out without saving?', text: 'What is on this page has not been saved.', yes: 'Sign out', no: 'Stay here',
+  }))) return;
   const userId = readSession()?.user.id;
   const waiting = userId ? await listWaiting(userId) : [];
   if (waiting.length > 0 && !(await confirm({
@@ -72,6 +84,7 @@ export async function leave(go, { everywhere = false } = {}) {
     const reached = await signOut({ everywhere });
     await clearLists();
     if (userId) await clearWaiting(userId);
+    clearUnsaved();
     say(reached ? 'You are signed out.' : 'Signed out on this device.');
     go('#/');
   } catch (err) {

@@ -1,5 +1,44 @@
 # Changelog
 
+## v1.7 (2026-12-27): Phase 7, import and export, and desktop screens
+
+### Added
+- Screens made for a computer, for every role: a menu at the side, wide tables, forms in two columns, and a sign-in page with the logo. Phones keep their own layout, with icons in the menu.
+- The school admin's first page shows today's registers for each class, the term's fees, shortcuts and announcements. Teachers see the subjects they mark. Parents see each child's attendance and newest report card. The platform admin sees how many schools are active, on trial or suspended.
+- `npm --prefix api run demo` shows the whole app with invented data. It needs no settings and no database account.
+- Students, teachers and parents can be brought in from a spreadsheet (CSV). Everything is checked and shown first, and saved together or not at all.
+- Lists of students, parents, teachers, results, attendance, invoices and payments can be taken out. Each is in the audit log, and taking out a lot raises an alert.
+
+### Checked
+- Independent security review and a recheck: 4 medium and 9 low findings, all changed. The recheck's own findings were fixed afterwards and covered by tests where possible.
+- 623 API tests on real MongoDB 8.0 and 37 browser tests in Chrome pass.
+- Not run yet: the Docker image, GitHub Actions, Render and Vercel. iPhone, Firefox and files saved by real Excel have not been tried.
+
+### Next: phase 8, hardening and launch
+Accessibility and speed checks with real numbers, a backup and restore drill, and the launch checklist.
+
+## v1.6 (2026-12-27): Phase 6, fees
+
+### Added
+- Fees for each class and term, and invoices for a whole class at once. A discount or an extra can be added to one invoice.
+- Recorded payments: cash, bank transfer, POS or cheque, each with a numbered receipt to print. Nothing is paid online.
+- Totals for the term (billed, received, still owed) and a list of who still owes.
+- Mistakes are cancelled with a reason and stay on record. Earlier versions of fees and invoices are kept.
+- Parents see their children's invoices, payments and receipts.
+- After adding a school, the platform admin goes straight to its page.
+- On a computer, the menu now wraps to a second line and no longer runs off the screen.
+
+### Checked
+- Independent security review: 3 medium and 4 low findings, all fixed. Sums stayed right when many payments and changes were sent at the same moment.
+- 583 API tests on real MongoDB 8.0 and 32 browser tests in Chrome pass.
+- Not run yet: the Docker image, GitHub Actions, Render and Vercel. iPhone and Firefox have not been tried.
+
+### Before real use
+- An accountant should check the invoices, receipts and process. They are a draft.
+
+### Next: phase 7, import and export
+Bring in students, parents and staff from a spreadsheet (CSV), and take lists out.
+
 ## v1.5 (2026-12-27): Phase 5, parents
 
 ### Added

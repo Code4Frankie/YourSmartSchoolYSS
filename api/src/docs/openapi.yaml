@@ -186,7 +186,7 @@ paths:
         '404': { $ref: '#/components/responses/Problem' }
   /school/dashboard:
     get:
-      summary: School name and totals
+      summary: School name, totals, today's registers and this term's fees
       x-roles: [school_admin]
       parameters: [{ $ref: '#/components/parameters/School' }]
       responses:
@@ -480,6 +480,157 @@ paths:
         '400': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
+  /school/import/students:
+    post:
+      summary: Bring in students from a spreadsheet
+      description: Rows hold admissionNo, firstName, lastName, and optionally class, dateOfBirth, gender, guardianName and guardianPhone. With save false it only checks. Nothing is saved while there are problems. At most 500 rows.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [rows, save], properties: { rows: { type: array, maxItems: 500, items: { type: object } }, save: { type: boolean } } } } } }
+      responses:
+        '200': { description: 'count, saved and problems (row, message). New accounts have a temporaryPassword, shown only once' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /school/import/teachers:
+    post:
+      summary: Bring in teachers from a spreadsheet
+      description: Rows hold name and email. With save false it only checks. Nothing is saved while there are problems. At most 500 rows.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [rows, save], properties: { rows: { type: array, maxItems: 500, items: { type: object } }, save: { type: boolean } } } } } }
+      responses:
+        '200': { description: 'count, saved and problems (row, message). New accounts have a temporaryPassword, shown only once' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /school/import/parents:
+    post:
+      summary: Bring in parents from a spreadsheet
+      description: Rows hold admissionNo, name and email. With save false it only checks. The answer lists every parent with the children they would see, with an id when they already have an account. Nothing is saved while there are problems. At most 500 rows.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [rows, save], properties: { rows: { type: array, maxItems: 500, items: { type: object } }, save: { type: boolean }, linkExisting: { type: array, items: { type: string }, description: 'Every id listed in parents, once the admin agreed to link them' } } } } } }
+      responses:
+        '200': { description: 'count, saved and problems (row, message). New accounts have a temporaryPassword, shown only once' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /school/import/passwords:
+    post:
+      summary: New temporary passwords for people added in the last day who have never signed in
+      description: For when the answer with the first passwords was lost. At most 500, newest first. With save false it only counts them.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [role, save], properties: { role: { type: string, enum: [teacher, parent] }, save: { type: boolean } } } } } }
+      responses:
+        '200': { description: 'count, saved, and accounts with a temporaryPassword, shown only once' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /school/export:
+    post:
+      summary: Take out a list
+      description: Written to the audit log. 100 rows in a day, or any list of all students or parents, raises a bulk_export alert.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [list], properties: { list: { type: string, enum: [students, parents, teachers, results, attendance, invoices, payments] }, term: { type: integer, description: 'Needed for results, attendance, invoices and payments' }, yearId: { type: string, description: The current year when left out } } } } } }
+      responses:
+        '200': { description: columns and rows. Money is in naira }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/fees:
+    get:
+      summary: Fees for each class in a term of the current year
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { name: term, in: query, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: 'year, term, totals and classes. All money is in kobo' }
+        '400': { $ref: '#/components/responses/Problem' }
+    put:
+      summary: Set the fees of a class for a term
+      description: Invoices already made keep the fees they have.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [classId, term, items], properties: { classId: { type: string }, term: { type: integer, enum: [1, 2, 3] }, items: { type: array, items: { type: object, properties: { name: { type: string }, amount: { type: integer, description: In kobo } } } } } } } } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/invoices:
+    post:
+      summary: Make invoices for students in a class who have none this term
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [classId, term], properties: { classId: { type: string }, term: { type: integer, enum: [1, 2, 3] } } } } } }
+      responses:
+        '201': { description: 'created, the number of new invoices' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    get:
+      summary: List invoices
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { name: yearId, in: query, required: false, schema: { type: string } }, { name: term, in: query, required: false, schema: { type: integer } }, { name: classId, in: query, required: false, schema: { type: string } }, { name: state, in: query, required: false, schema: { type: string } }, { name: search, in: query, required: false, schema: { type: string } }, { name: page, in: query, required: false, schema: { type: integer } }, { name: limit, in: query, required: false, schema: { type: integer } }]
+      responses:
+        '200': { description: 'invoices, total, page and limit. state is all, owing, paid or cancelled' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /school/invoices/{id}:
+    get:
+      summary: One invoice with its payments
+      description: A parent sees only their own child, and not who recorded a payment.
+      x-roles: [school_admin, parent]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: invoice }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/invoices/{id}/lines:
+    put:
+      summary: Change one invoice
+      description: A discount is a line below zero. Earlier totals are kept.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [lines, revision], properties: { revision: { type: integer }, lines: { type: array, items: { type: object, properties: { name: { type: string }, amount: { type: integer, description: In kobo } } } } } } } } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /school/invoices/{id}/cancel:
+    post:
+      summary: Cancel an invoice nothing was paid on
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [reason], properties: { reason: { type: string, enum: [mistake, left_school, free_place] } } } } } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/invoices/{id}/payments:
+    post:
+      summary: Record money received
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [amount, method, paidOn, key], properties: { amount: { type: integer, description: In kobo }, method: { type: string, enum: [cash, transfer, pos, cheque] }, paidOn: { type: string, format: date }, key: { type: string, format: uuid, description: The same key twice records one payment } } } } } }
+      responses:
+        '201': { description: 'payment, with its receiptNo' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /school/payments/{id}/cancel:
+    post:
+      summary: Cancel a payment recorded by mistake
+      description: The payment stays on record, marked cancelled.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [reason], properties: { reason: { type: string, enum: [wrong_amount, wrong_student, twice, not_received, refunded] } } } } } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/students/{id}/invoices:
+    get:
+      summary: One student's invoices
+      x-roles: [school_admin, parent]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: invoices }
+        '404': { $ref: '#/components/responses/Problem' }
   /school/parents:
     get:
       summary: Parent accounts with their children

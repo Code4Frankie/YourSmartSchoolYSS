@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { checkPage } from './checks.js';
-import { api, fillSignIn, makeSchool, PASSWORD, PLATFORM_EMAIL, signIn } from './helpers.js';
+import { api, fillSignIn, makeSchool, PASSWORD, PLATFORM_EMAIL, signIn, WEB_PORT } from './helpers.js';
 
 const problems = [];
 test.beforeEach(({ context }) => {
@@ -55,7 +55,6 @@ test('a school is set up from nothing @wide', async ({ page, browser }, info) =>
   await page.getByLabel("First admin's email").fill('head@new.test');
   await page.getByRole('button', { name: 'Add school' }).click();
   const adminPassword = await temporaryPassword(page);
-  await page.locator('tr', { hasText: slug }).getByRole('link').click();
   await checkPage(page, 'New School');
   await expect(page.getByText('Has a temporary password')).toBeVisible();
   await page.goto('/#/audit');
@@ -71,7 +70,7 @@ test('a school is set up from nothing @wide', async ({ page, browser }, info) =>
   await choosePassword(admin, adminPassword);
 
   await admin.goto('/#/');
-  await checkPage(admin, 'New School');
+  await checkPage(admin, 'Welcome');
   await admin.getByRole('link', { name: 'Add your teachers' }).click();
   await admin.getByLabel('Full name').fill('Ada Test');
   await admin.getByLabel('Email').fill('ada@new.test');
@@ -125,7 +124,7 @@ test('a school is set up from nothing @wide', async ({ page, browser }, info) =>
   await checkPage(admin, 'Your account');
 });
 
-test('a teacher takes a register @wide', async ({ page }) => {
+test('a teacher takes a register @wide', async ({ page, browser }, info) => {
   const school = await makeSchool();
   await openRegister(page, school);
   await mark(page, 'Bravo, Test', 'Absent');
@@ -136,6 +135,13 @@ test('a teacher takes a register @wide', async ({ page }) => {
   await page.getByRole('button', { name: 'Save register' }).click();
   await expect(page.getByText('Register saved.')).toBeVisible();
   expect(await savedMarks(school)).toEqual(['present', 'absent', 'present']);
+
+  // The school admin's first page counts them.
+  const admin = await (await browser.newContext(info.project.use)).newPage();
+  await signIn(admin, 'admin@school.test', school.slug);
+  await expect(admin.getByText('2 of 3 students are here')).toBeVisible();
+  await checkPage(admin, 'Welcome');
+  await admin.close();
 
   // Screens for admins are not there for a teacher.
   await page.goto('/#/students');
@@ -417,5 +423,19 @@ test('nothing from the API is kept in the offline file store', async ({ page }) 
     return urls;
   });
   expect(kept.length).toBeGreaterThan(10);
-  expect(kept.filter((url) => !url.startsWith('http://localhost:3100/'))).toEqual([]);
+  expect(kept.filter((url) => !url.startsWith(`http://localhost:${WEB_PORT}/`))).toEqual([]);
+});
+
+test('signing out from the top of a page asks first when marks are not saved @wide', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a phone has Sign out on the account page only');
+  const school = await makeSchool();
+  await signIn(page, 'teacher@school.test', school.slug);
+  await page.getByRole('link', { name: /Primary 4/ }).first().click();
+  await page.getByText('Present', { exact: true }).first().click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Stay here' }).click();
+  await expect(page.getByRole('group', { name: /Alpha/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 });

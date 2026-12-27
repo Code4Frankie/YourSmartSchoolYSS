@@ -71,3 +71,21 @@ Every new decision is added here with its date and reason.
 - Consent is asked for once and does not block a parent who has not answered. Reason: the legal wording is still a draft.
 - Announcements are written by school admins only. They are taken down, not deleted, and nothing is sent by SMS or email yet.
 - A parent with no child left at the school no longer sees announcements.
+
+## 2026-12-27: made while building phase 6 (tell me if you disagree)
+- Money is kept in whole kobo. Reason: no amount is ever lost to rounding.
+- One invoice for each student and term. An unpaid one from an earlier term stays separate. Reason: it is always clear which term a debt is for.
+- Payments and invoices are cancelled with a reason, never changed or deleted. What an invoice or a class's fees said before is kept. Reason: it protects the school from fraud.
+- Parents also see cancelled invoices and payments, and earlier versions of an invoice, without staff names. Reason: they are the best check that nothing is hidden.
+- Only school admins handle fees. Reason: the plan has four roles. A bursar role can be added if you need it.
+- A payment cannot be more than what is left, or dated more than a year ago.
+- An accountant should check the invoices and receipts before real use. They are a draft.
+
+## 2026-12-27: made while building phase 7 (tell me if you disagree)
+- You asked for desktop screens. On a computer the menu stands at the side, and each role has its own first page. Phones keep their own layout.
+- One command shows the whole app with invented data and a temporary database. Reason: you can see it without setting up Atlas.
+- Spreadsheets are read as CSV, up to 500 rows at a time. Reason: Excel and Google Sheets both save it, and it needs no extra package.
+- A file is saved completely or not at all. Every problem is shown with its line first.
+- Dates like 5/1/2016 are read as 5 January. Reason: that is how Nigeria writes them.
+- New teachers and parents get a temporary password each, in a file the admin downloads once. Reason: there is no email provider yet.
+- Taking out every student or parent, or 100 rows in a day, raises a security alert.

@@ -67,6 +67,7 @@ describe('A school admin managing accounts', () => {
 describe('The platform admin managing schools', () => {
   test('can list and search schools', async () => {
     const res = await t.call('GET', '/platform/schools', { ...platform, query: { search: 'lafia' } });
+    expect(Object.values(res.body.counts).reduce((sum, n) => sum + n, 0)).toBeGreaterThan(res.body.total);
     expect(res.body.schools.map((s) => s.slug)).toEqual(['lafia']);
   });
 

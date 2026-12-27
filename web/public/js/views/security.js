@@ -37,6 +37,24 @@ const ACTIONS = {
   'consent.withdrawn': 'Consent withdrawn',
   'announcement.posted': 'Announcement posted',
   'announcement.taken_down': 'Announcement taken down',
+  'fees.updated': 'Fees changed',
+  'invoices.created': 'Invoices made',
+  'invoice.updated': 'Invoice changed',
+  'invoice.cancelled': 'Invoice cancelled',
+  'payment.recorded': 'Payment recorded',
+  'payment.cancelled': 'Payment cancelled',
+  'students.imported': 'Students brought in from a file',
+  'teachers.imported': 'Teachers brought in from a file',
+  'parents.imported': 'Parents brought in from a file',
+  'teachers.passwords_renewed': 'New passwords for teachers who had not signed in',
+  'parents.passwords_renewed': 'New passwords for parents who had not signed in',
+  'students.exported': 'List of students taken out',
+  'parents.exported': 'List of parents taken out',
+  'teachers.exported': 'List of teachers taken out',
+  'results.exported': 'Results taken out',
+  'attendance.exported': 'Attendance taken out',
+  'invoices.exported': 'List of invoices taken out',
+  'payments.exported': 'List of payments taken out',
   'school.created': 'School created',
   'school.trial': 'School set to trial',
   'school.active': 'School set to active',
@@ -47,7 +65,7 @@ const ACTIONS = {
 const FIELDS = {
   firstName: 'first name', lastName: 'last name', dateOfBirth: 'date of birth', gender: 'gender', classId: 'class',
   guardianName: "guardian's name", guardianPhone: "guardian's phone", status: 'status', classTeacherId: 'class teacher',
-  name: 'name', section: 'section', level: 'level', terms: 'term dates', grading: 'scores and grades',
+  name: 'name', section: 'section', level: 'level', terms: 'term dates', grading: 'scores and grades', lines: 'fees',
 };
 const ROLES = { platform_admin: 'Platform admin', school_admin: 'School admin', teacher: 'Teacher', parent: 'Parent' };
 const ALERTS = {
@@ -55,6 +73,7 @@ const ALERTS = {
   accounts_locked: ['Several accounts locked', 'Ask whether staff are struggling to sign in. If not, someone may be attacking the school.'],
   admin_locked: ['An admin account was locked', 'Call that person on a number you already have.'],
   admin_password_reset: ["The platform reset an admin's password", 'If your school did not ask for this, contact us straight away.'],
+  bulk_export: ['A lot of data was taken out', 'Look in the audit log for who did it, and ask them if you do not know why.'],
   session_reused: ['A copied sign-in was stopped', 'Ask the person to change their password and check for a lost device.'],
 };
 
@@ -63,6 +82,10 @@ function details(entry) {
   if (entry.changedFields.length > 0) parts.push(`Changed: ${entry.changedFields.map((f) => FIELDS[f] ?? f).join(', ')}`);
   if (['attendance.recorded', 'year.started', 'results.saved'].includes(entry.action)) parts.push(`${entry.count} students`);
   if (['results.locked', 'results.unlocked', 'class.subjects_changed'].includes(entry.action)) parts.push(`${entry.count} subjects`);
+  if (entry.action === 'invoices.created') parts.push(`${entry.count} students`);
+  if (/(imported|exported)$/.test(entry.action)) parts.push(`${entry.count} rows`);
+  if (/passwords_renewed$/.test(entry.action)) parts.push(`${entry.count} people`);
+  if (entry.entity?.type === 'Invoice') parts.push(h('a', { href: `#/invoices/${entry.entity.id}` }, 'Open invoice'));
   if (entry.entity?.type === 'Student') parts.push(h('a', { href: `#/students/${entry.entity.id}` }, 'Open student'));
   return parts.length > 0 ? parts.flatMap((p, i) => (i ? ['. ', p] : [p])) : '';
 }

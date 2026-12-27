@@ -1,6 +1,7 @@
 import { call } from '../api.js';
-import { confirm, field, fullName, h, heading, nameHeading, say, tag } from '../ui.js';
+import { confirm, field, fullName, h, heading, initials, nameHeading, say, tag } from '../ui.js';
 import { announcementList } from './announcements.js';
+import { studentInvoices } from './fees.js';
 import { reportCard } from './results.js';
 import { termName } from './years.js';
 
@@ -33,6 +34,16 @@ const decide = (child, decision, refresh) => async () => {
   }
 };
 
+/** This term's attendance and the newest report card, added when they arrive. */
+function childFacts(child) {
+  const box = h('div', { class: 'facts' });
+  call('GET', `/school/children/${child.id}`).then(({ attendance: a, reports: [report] }) => box.append(
+    h('span', {}, a.days > 0 ? `In school ${a.present + a.late} of ${a.days} days this term` : 'No registers this term yet'),
+    h('span', {}, report ? `Newest report card: ${termName(report.term)}, ${report.year}` : 'No report card yet'),
+  )).catch(() => {});
+  return box;
+}
+
 export async function parentHome({ session, refresh }) {
   const [{ children }, { announcements }] = await Promise.all([
     call('GET', '/school/children'), call('GET', '/school/announcements', { query: { limit: 3 } }),
@@ -40,14 +51,15 @@ export async function parentHome({ session, refresh }) {
   const waiting = children.filter((c) => c.consent === null);
   return [
     heading('Your children'),
-    waiting.map((child) => h('section', { class: 'panel', 'aria-label': `Consent for ${fullName(child)}` },
+    h('div', { class: 'grid' }, waiting.map((child) => h('section', { class: 'panel', 'aria-label': `Consent for ${fullName(child)}` },
       h('h2', {}, `Your consent for ${fullName(child)}`),
       h('p', {}, consentText(session.school.name)),
       h('p', { class: 'hint' }, 'If you do not agree, or have a question, please speak to the school.'),
-      h('button', { type: 'button', class: 'primary', 'aria-label': `I agree, for ${fullName(child)}`, onclick: decide(child, 'given', refresh) }, 'I agree'))),
+      h('button', { type: 'button', class: 'primary', 'aria-label': `I agree, for ${fullName(child)}`, onclick: decide(child, 'given', refresh) }, 'I agree')))),
     children.length > 0
-      ? h('ul', { class: 'cards wide' }, children.map((c) => h('li', {}, h('a', { href: `#/child/${c.id}` },
-        h('strong', {}, fullName(c)), h('span', {}, c.class ?? 'No class')))))
+      ? h('ul', { class: 'cards wide children' }, children.map((c) => h('li', {}, h('a', { href: `#/child/${c.id}`, class: 'child' },
+        h('span', { class: 'round', 'aria-hidden': 'true' }, initials(`${c.firstName} ${c.lastName}`)),
+        h('div', {}, h('strong', {}, fullName(c)), h('span', {}, c.class ?? 'No class'), childFacts(c))))))
       : h('p', { class: 'empty' }, 'No child is linked to your account yet. Please ask your school office.'),
     h('section', {},
       h('h2', {}, 'Announcements'),
@@ -68,7 +80,7 @@ export async function childView({ session, params: [id], go, refresh }) {
       value: id, options: children.map((c) => [c.id, fullName(c)]), onchange: (e) => go(`#/child/${e.target.value}`),
     }),
     h('p', {}, `${student.class ?? 'No class'}. Admission number: ${student.admissionNo}`),
-    h('section', {},
+    h('div', { class: 'columns' }, h('div', {}, h('section', { class: 'panel' },
       h('h2', {}, attendance.term ? `Attendance, ${termName(attendance.term)}` : 'Attendance'),
       attendance.days === 0
         ? h('p', { class: 'empty' }, 'No registers have been taken yet.')
@@ -76,20 +88,21 @@ export async function childView({ session, params: [id], go, refresh }) {
           number(attendance.present, 'days present'), number(attendance.late, 'days late'),
           number(attendance.absent, 'days absent'), number(attendance.excused, 'days excused')),
         attendance.notPresent.length > 0 && h('ul', {}, attendance.notPresent.map((d) => h('li', {}, `${showDay(d.date)}: ${MARKS[d.status]}`)))]),
-    h('section', {},
+    h('section', { class: 'panel' },
       h('h2', {}, 'Report cards'),
       reports.length === 0
         ? h('p', { class: 'empty' }, 'None yet. A report card shows here when the school has finished it.')
         : h('ul', { class: 'cards wide' }, reports.map((r) => h('li', {},
-          h('a', { href: `#/child/${id}/report/${r.yearId}/${r.term}` }, h('strong', {}, termName(r.term)), h('span', {}, r.year)))))),
-    consent && h('section', {},
+          h('a', { href: `#/child/${id}/report/${r.yearId}/${r.term}` }, h('strong', {}, termName(r.term)), h('span', {}, r.year))))))),
+    h('div', {}, h('div', { class: 'panel' }, await studentInvoices(id)),
+    consent && h('section', { class: 'panel' },
       h('h2', {}, 'Your consent'),
       h('p', {}, consentText(session.school.name)),
       h('div', { class: 'actions' },
         consent === 'given' ? tag('Given', 'good') : tag('Withdrawn', 'warn'),
         consent === 'given'
           ? h('button', { type: 'button', onclick: decide(student, 'withdrawn', refresh) }, 'Withdraw')
-          : h('button', { type: 'button', onclick: decide(student, 'given', refresh) }, 'Give consent again'))),
+          : h('button', { type: 'button', onclick: decide(student, 'given', refresh) }, 'Give consent again'))))),
   ];
 }
 

@@ -14,6 +14,9 @@ The phase order is the one approved on 2026-12-27. Items marked (Casmiah) copy s
 - School years with three terms, class sections, and moving students up at the end of a year (v1.3).
 - Subjects, scores, report cards, and locking of results by an admin (v1.4).
 - Parent accounts linked to their children, announcements, and consent records (v1.5).
+- Fees, invoices, recorded payments and receipts (v1.6). No online payment.
+- Lists of students, teachers and parents from a spreadsheet (CSV), and lists taken out (v1.7).
+- Screens made for a computer, for every role (v1.7).
 
 ## Proposed order
 0. Foundations and repair: done in v1.0

@@ -10,9 +10,22 @@ export const hashPassword = (password) => bcrypt.hash(password, COST);
 const dummyHash = bcrypt.hashSync('no-account-has-this-password', COST);
 
 export async function checkPassword(password, passwordHash) {
-  const matches = await bcrypt.compare(password, passwordHash || dummyHash);
+  // An imported account has a quicker hash. The full work is done beside it,
+  // so the time taken does not show that the account exists.
+  const quick = passwordHash && bcrypt.getRounds(passwordHash) < COST;
+  const [matches] = await Promise.all([
+    bcrypt.compare(password, passwordHash || dummyHash),
+    quick && bcrypt.compare(password, dummyHash),
+  ]);
   return Boolean(passwordHash) && matches;
 }
+
+/**
+ * For temporary passwords made by temporaryPassword() only. They are random
+ * and far too long to guess, so a quick hash is safe, and a file with 500
+ * people does not keep the server busy for a minute.
+ */
+export const hashTemporary = (password) => bcrypt.hash(password, 8);
 
 // No letters or digits that are easily mixed up when read aloud or copied.
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';

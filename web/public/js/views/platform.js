@@ -1,4 +1,5 @@
 import { call } from '../api.js';
+import { icon } from '../icons.js';
 import { confirm, field, filled, form, h, heading, pager, say, showPassword, showTime, table, tag } from '../ui.js';
 import { accountActions, accountState } from './school.js';
 
@@ -6,12 +7,15 @@ const STATUSES = [['trial', 'Trial'], ['active', 'Active'], ['suspended', 'Suspe
 const KIND = { trial: 'warn', active: 'good', suspended: 'bad', archived: '' };
 const state = (school) => tag(Object.fromEntries(STATUSES)[school.status], KIND[school.status]);
 
-export async function schoolsView({ query, go, refresh }) {
+export async function schoolsView({ query, go }) {
   const filters = { search: query.get('search') ?? '', status: query.get('status') ?? '' };
   const result = await call('GET', '/platform/schools', { query: { ...filters, page: Number(query.get('page')) || 1, limit: 25 } });
+  const { counts } = result;
   const link = (changes) => `#/schools?${new URLSearchParams({ ...filters, ...changes })}`;
   return [
     heading('Schools'),
+    h('ul', { class: 'cards numbers' }, [['active', 'active'], ['trial', 'on trial'], ['suspended', 'suspended']].map(([status, text]) => h('li', {},
+      h('a', { href: `#/schools?status=${status}` }, icon('schools'), h('strong', {}, String(counts[status] ?? 0)), h('span', {}, text))))),
     form({ label: 'Search', busy: 'Searching…', submit: (values) => go(link({ ...values, page: 1 })) },
       h('div', { class: 'filters' },
         field('Name', 'search', { type: 'search', value: filters.search, maxlength: '80' }),
@@ -25,9 +29,9 @@ export async function schoolsView({ query, go, refresh }) {
       form({
         label: 'Add school',
         submit: async (values) => {
-          const { admin, temporaryPassword } = await call('POST', '/platform/schools', { body: filled(values) });
+          const { school, admin, temporaryPassword } = await call('POST', '/platform/schools', { body: filled(values) });
           await showPassword({ email: admin.email, password: temporaryPassword });
-          await refresh();
+          go(`#/schools/${school.id}`); // it may be on a later page of the list
         },
       },
       field('School name', 'name', { maxlength: '120' }),

@@ -1,12 +1,15 @@
 import { ApiError, OfflineError, onSignedOut } from './api.js';
+import { icon } from './icons.js';
 import { onWaitingChange, sendWaiting } from './registers.js';
 import { clearSession, hasExpiredSession, onOtherTab, readSession } from './session.js';
 import { clearLists, listWaiting } from './store.js';
-import { clearUnsaved, confirm, h, hasUnsaved, heading, say, showTime } from './ui.js';
-import { accountView, passwordView, signInView } from './views/account.js';
+import { clearUnsaved, confirm, h, hasUnsaved, heading, initials, say, showTime } from './ui.js';
+import { accountView, leave, passwordView, signInView } from './views/account.js';
 import { announcementsView } from './views/announcements.js';
 import { classesForAttendance, registerView } from './views/attendance.js';
+import { dataView, importView } from './views/data.js';
 import { childReportView, childView, parentHome } from './views/family.js';
+import { classFeesView, feesView, invoicesView, invoiceView, receiptView } from './views/fees.js';
 import { parentsView } from './views/parents.js';
 import { schoolsView, schoolView } from './views/platform.js';
 import { reportsView, resultsView, sheetView } from './views/results.js';
@@ -39,6 +42,13 @@ const ROUTES = [
   [/^\/years$/, yearsView, ADMIN],
   [/^\/years\/([0-9a-f]{24})$/, yearView, ADMIN],
   [/^\/years\/([0-9a-f]{24})\/start$/, startYearView, ADMIN],
+  [/^\/data$/, dataView, ADMIN],
+  [/^\/data\/(students|teachers|parents)$/, importView, ADMIN],
+  [/^\/fees$/, feesView, ADMIN],
+  [/^\/fees\/([0-9a-f]{24})\/([123])$/, classFeesView, ADMIN],
+  [/^\/invoices$/, invoicesView, ADMIN],
+  [/^\/invoices\/([0-9a-f]{24})$/, invoiceView, [...ADMIN, ...PARENT]],
+  [/^\/invoices\/([0-9a-f]{24})\/receipts\/([0-9a-f]{24})$/, receiptView, [...ADMIN, ...PARENT]],
   [/^\/parents$/, parentsView, ADMIN],
   [/^\/child\/([0-9a-f]{24})$/, childView, PARENT],
   [/^\/child\/([0-9a-f]{24})\/report\/([0-9a-f]{24})\/([123])$/, childReportView, PARENT],
@@ -56,31 +66,69 @@ const ROUTES = [
 ];
 const HOME = { school_admin: homeView, teacher: homeView, platform_admin: schoolsView, parent: parentHome };
 
-/** Menu entries. On a phone the ones after the fourth move under More. */
+/**
+ * Menu entries, as address, name and icon. A phone shows the first four at the
+ * bottom and the rest under More. A computer shows all of them at the side,
+ * under the headings in SIDE.
+ */
+const HOME_LINK = ['#/', 'Home', 'home'];
+const NEWS = ['#/announcements', 'Announcements', 'announcements'];
+const ACCOUNT = ['#/account', 'Your account', 'account'];
+const AUDIT = ['#/audit', 'Audit log', 'audit'];
 const MENU = {
-  school_admin: [['#/', 'Home'], ['#/students', 'Students'], ['#/classes', 'Classes'], ['#/attendance', 'Attendance'],
-    ['#/results', 'Results'], ['#/subjects', 'Subjects'], ['#/teachers', 'Teachers'], ['#/parents', 'Parents'],
-    ['#/announcements', 'Announcements'], ['#/years', 'School year'], ['#/alerts', 'Security alerts'], ['#/audit', 'Audit log'], ['#/account', 'Your account']],
-  teacher: [['#/', 'Attendance'], ['#/results', 'Results'], ['#/announcements', 'Announcements'], ['#/account', 'Your account']],
-  platform_admin: [['#/', 'Schools'], ['#/alerts', 'Alerts'], ['#/audit', 'Audit log'], ['#/account', 'Your account']],
-  parent: [['#/', 'Home'], ['#/announcements', 'Announcements'], ['#/account', 'Your account']],
+  school_admin: [HOME_LINK, ['#/students', 'Students', 'students'], ['#/classes', 'Classes', 'classes'], ['#/attendance', 'Attendance', 'attendance'],
+    ['#/results', 'Results', 'results'], ['#/fees', 'Fees', 'fees'], ['#/subjects', 'Subjects', 'subjects'], ['#/teachers', 'Teachers', 'teachers'],
+    ['#/parents', 'Parents', 'parents'], NEWS, ['#/years', 'School year', 'years'], ['#/data', 'Import and export', 'data'],
+    ['#/alerts', 'Security alerts', 'alerts'], AUDIT, ACCOUNT],
+  teacher: [['#/', 'Attendance', 'attendance'], ['#/results', 'Results', 'results'], NEWS, ACCOUNT],
+  platform_admin: [['#/', 'Schools', 'schools'], ['#/alerts', 'Alerts', 'alerts'], AUDIT, ACCOUNT],
+  parent: [HOME_LINK, NEWS, ACCOUNT],
+};
+const SIDE = {
+  school_admin: [
+    ['', ['#/']], ['People', ['#/students', '#/teachers', '#/parents']], ['Teaching', ['#/classes', '#/subjects', '#/attendance', '#/results']],
+    ['Office', ['#/fees', '#/announcements', '#/years', '#/data']], ['Safety', ['#/alerts', '#/audit', '#/account']],
+  ],
 };
 const ON_PHONE = 4;
+const ROLE_NAMES = { platform_admin: 'Platform admin', school_admin: 'School admin', teacher: 'Teacher', parent: 'Parent' };
 
 function moreView({ session }) {
   return [heading('More'), h('ul', { class: 'cards wide' },
-    MENU[session.user.role].slice(ON_PHONE).map(([href, text]) => h('li', {}, h('a', { href }, h('strong', {}, text)))))];
+    MENU[session.user.role].slice(ON_PHONE).map(([href, text, picture]) => h('li', {}, h('a', { href, class: 'with-icon' }, icon(picture), h('strong', {}, text)))))];
 }
 
-function menu(role, path) {
+const isHere = (role, path, href) => (href === '#/'
+  ? path === '/' || (role === 'platform_admin' && path.startsWith('/schools')) || path.startsWith('/child/')
+    || (role === 'teacher' && path.startsWith('/attendance')) || (role === 'parent' && path.startsWith('/invoices'))
+  : path.startsWith(href.slice(1)) || (href === '#/fees' && path.startsWith('/invoices'))
+    || (href === '#/results' && path.startsWith('/reports')) || (href === '#/subjects' && path === '/marking'));
+
+/** Two menus are made, and the screen's width decides which one is there. */
+function menus(session, path) {
+  const { role } = session.user;
   const entries = MENU[role];
-  const isHere = (href) => (href === '#/' ? path === '/' || (role === 'platform_admin' && path.startsWith('/schools')) || path.startsWith('/child/')
-    : path.startsWith(href.slice(1)));
-  const link = (href, text, className) => h('a', { href, class: className, 'aria-current': isHere(href) ? 'page' : undefined }, text);
-  return h('nav', { class: 'menu', 'aria-label': 'Main' },
-    entries.map(([href, text], i) => link(href, text, i >= ON_PHONE && 'wide-only')),
-    entries.length > ON_PHONE && link('#/more', 'More', 'phone-only'));
+  const link = ([href, text, picture]) => h('a', { href, 'aria-current': isHere(role, path, href) ? 'page' : undefined }, icon(picture), h('span', {}, text));
+  const groups = SIDE[role] ?? [['', entries.map(([href]) => href)]];
+  return [
+    h('nav', { class: 'menu', 'aria-label': 'Main' },
+      entries.slice(0, ON_PHONE).map(link), entries.length > ON_PHONE && link(['#/more', 'More', 'audit'])),
+    h('nav', { class: 'side', 'aria-label': 'Main' },
+      h('p', { class: 'brand' }, h('img', { src: '/icons/icon.svg', alt: '', width: '40', height: '40' }), 'YourSmartSchool'),
+      groups.map(([title, addresses]) => [
+        title && h('p', { class: 'side-title' }, title),
+        h('ul', {}, addresses.map((href) => h('li', {}, link(entries.find(([to]) => to === href))))),
+      ])),
+  ];
 }
+
+const top = (session) => h('header', {},
+  h('a', { href: '#/', class: 'brand' }, h('img', { src: '/icons/icon.svg', alt: '', width: '32', height: '32' }), session.school?.name ?? 'YourSmartSchool'),
+  waitingNote,
+  h('div', { class: 'who' },
+    h('span', { class: 'round', 'aria-hidden': 'true' }, initials(session.user.name || session.user.email)),
+    h('span', {}, h('strong', {}, session.user.name || session.user.email), h('span', {}, ROLE_NAMES[session.user.role])),
+    h('button', { type: 'button', onclick: () => leave(go) }, 'Sign out')));
 
 const app = document.getElementById('app');
 let shown = 0;
@@ -132,9 +180,9 @@ async function show({ keepPlace = false } = {}) {
   const main = h('main', { id: 'main', tabindex: '-1' }, content);
   const inside = session && !session.user.mustChangePassword;
   app.replaceChildren(...(inside
-    ? [h('header', {}, h('a', { href: '#/', class: 'brand' }, h('img', { src: '/icons/icon.svg', alt: '', width: '32', height: '32' }), session.school?.name ?? 'YourSmartSchool'), waitingNote),
-      menu(session.user.role, path), main]
+    ? [top(session), ...menus(session, path), main]
     : [main]));
+  app.className = inside ? 'inside' : 'outside';
   document.title = `${main.querySelector('h1')?.dataset.title ?? main.querySelector('h1')?.textContent} | YourSmartSchool`;
   if (!keepPlace && shownHash !== null) {
     window.scrollTo(0, 0);
