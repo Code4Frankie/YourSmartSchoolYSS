@@ -6,6 +6,7 @@ import { validate } from '../middleware/validate.js';
 import { attendanceRoutes } from './attendance.routes.js';
 import { authRoutes } from './auth.routes.js';
 import { classRoutes } from './class.routes.js';
+import { parentRoutes } from './parent.routes.js';
 import { platformRoutes } from './platform.routes.js';
 import { resultRoutes } from './result.routes.js';
 import { schoolRoutes } from './school.routes.js';
@@ -29,6 +30,7 @@ export const routes = [
   ...studentRoutes,
   ...attendanceRoutes,
   ...resultRoutes,
+  ...parentRoutes,
   ...securityRoutes,
 ];
 

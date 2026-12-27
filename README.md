@@ -51,7 +51,7 @@ docker compose up -d
 docker compose exec api node scripts/seed-demo.js
 ```
 
-It prints a password once. Sign in with school `demo-school` and `admin@demo.test` or `teacher@demo.test`.
+It prints a password once. Sign in with school `demo-school` and `admin@demo.test`, `teacher@demo.test` or `parent@demo.test`.
 
 ## Tests
 

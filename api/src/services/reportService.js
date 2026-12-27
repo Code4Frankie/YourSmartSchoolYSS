@@ -134,6 +134,24 @@ async function buildCards(schoolId, cls, year, term, session = null) {
   };
 }
 
+const nameOf = ({ _id, firstName, lastName, admissionNo }) => ({ id: String(_id), firstName, lastName, admissionNo });
+
+/** The answer the report card page is drawn from, for staff and for parents. */
+export function describeReport({ school, cls, year, term, built: { parts, grades, cards }, final, students, leftOut = [] }) {
+  const studentOf = new Map(students.map((s) => [String(s._id), s]));
+  return {
+    school: { name: school.name },
+    class: { id: cls.id, name: cls.label },
+    year: { id: String(year._id), name: year.name, current: year.status === 'current' },
+    term,
+    parts,
+    grades,
+    final,
+    leftOut: leftOut.map(nameOf),
+    cards: cards.map(({ studentId, ...card }) => ({ student: nameOf(studentOf.get(String(studentId))), ...card })),
+  };
+}
+
 /** Every report card for a class and term: the final ones, or drafts. */
 export async function listReports(school, user, { classId, term, yearId }) {
   const schoolId = school._id;
@@ -145,22 +163,8 @@ export async function listReports(school, user, { classId, term, yearId }) {
   const missing = final ? (await findHomes(schoolId, year, term)).leftOut(cls.id) : [];
   const students = await Student.find({ schoolId, _id: { $in: [...cards.map((c) => c.studentId), ...missing] } })
     .select(`${NAMES} status`).lean();
-  const studentOf = new Map(students.map((s) => [String(s._id), s]));
-  return {
-    school: { name: school.name },
-    class: { id: cls.id, name: cls.label },
-    year: { id: String(year._id), name: year.name, current: year.status === 'current' },
-    term,
-    parts,
-    grades,
-    final: Boolean(final),
-    leftOut: missing.map((id) => studentOf.get(id)).filter((s) => s?.status === 'active')
-      .map(({ _id, firstName, lastName, admissionNo }) => ({ id: String(_id), firstName, lastName, admissionNo })),
-    cards: cards.map(({ studentId, ...card }) => {
-      const { firstName, lastName, admissionNo } = studentOf.get(studentId);
-      return { student: { id: studentId, firstName, lastName, admissionNo }, ...card };
-    }),
-  };
+  const leftOut = students.filter((s) => missing.includes(String(s._id)) && s.status === 'active');
+  return describeReport({ school, cls, year, term, built: { parts, grades, cards }, final: Boolean(final), students, leftOut });
 }
 
 /**

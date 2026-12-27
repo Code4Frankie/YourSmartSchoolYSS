@@ -18,7 +18,7 @@ Lines marked [CONFIRM] are my reading of the code, the README and the earlier ch
 - Platform admin: creates schools.
 - School admin: manages students, classes and teachers in one school.
 - Teacher: takes attendance for the class they are the class teacher of.
-- Parent: the role exists in the code, but nothing can be done with it yet.
+- Parent: sees their own children's attendance and final report cards, reads announcements, and gives or withdraws consent.
 - [FILL IN] Will students sign in themselves?
 
 ## The problem
@@ -27,6 +27,6 @@ Lines marked [CONFIRM] are my reading of the code, the README and the earlier ch
 ## Links and samples
 - [FILL IN] The product spec. The README refers to its "acceptance scenario #10".
 - [FILL IN] The Phase 1 audit and architecture plan. It still says Postgres, so it is out of date on the database.
-- [FILL IN] The YSS logo files.
+- The YSS logo, in a simpler drawing, is in `web/public/icons/` since v1.5.
 - [FILL IN] Casmiah's database/schema.sql. It would make the results, fees and data-move work more accurate.
 - [FILL IN] A sample report card, class register and fee schedule from a real school, with the names removed.

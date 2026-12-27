@@ -21,8 +21,8 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
 h1 { margin: 0; font-size: 1.5rem; line-height: 1.25; }
-h2 { margin: 0 0 .5rem; font-size: 1.125rem; }
-h1:focus, main:focus { outline: none; }
+h2, h3 { margin: 0 0 .5rem; font-size: 1.125rem; }
+h1:focus, main:focus, div:focus { outline: none; }
 a { color: var(--link); }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 .skip { position: absolute; left: -999px; }
@@ -31,11 +31,12 @@ a { color: var(--link); }
 .loading { padding: 3rem 1rem; text-align: center; }
 
 header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 1rem; background: var(--navy); }
-header .brand { color: #fff; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+header .brand { display: flex; align-items: center; gap: .625rem; color: #fff; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
 header :focus-visible { outline-color: var(--gold); }
 .waiting { flex: none; padding: .25rem .75rem; border-radius: 1rem; background: var(--gold); color: var(--ink); font-weight: 600; }
 .narrow { max-width: 26rem; margin: 0 auto; }
-.narrow > .brand { margin: 1rem 0; color: var(--navy); font-weight: 700; }
+.brand img { flex: none; }
+.narrow > .brand { display: flex; flex-direction: column; align-items: center; gap: .5rem; font-size: 1.25rem; margin: 1rem 0; color: var(--navy); font-weight: 700; }
 main { max-width: 64rem; margin: 0 auto; padding: 1.25rem 1rem 6rem; }
 
 .menu { position: fixed; inset: auto 0 0; z-index: 5; display: flex; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
@@ -44,7 +45,7 @@ main { max-width: 64rem; margin: 0 auto; padding: 1.25rem 1rem 6rem; }
 .menu .wide-only { display: none; }
 
 .heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: 1rem; }
-.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .stack { flex-direction: column; align-items: flex-start; }
 button, .button {
   display: inline-block; min-height: 2.75rem; padding: .55rem 1rem; border: 1px solid var(--field); border-radius: .375rem;
@@ -76,12 +77,13 @@ summary { padding: .5rem 0; color: var(--link); cursor: pointer; }
 .empty { padding: 1.5rem 0; color: var(--soft); }
 
 .cards { display: grid; gap: .75rem; padding: 0; margin: 0 0 1.5rem; list-style: none; }
-.cards a { display: flex; flex-direction: column; padding: 1rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); color: var(--ink); text-decoration: none; }
+.cards a, .cards > li > div { display: flex; flex-direction: column; padding: 1rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); color: var(--ink); text-decoration: none; }
 .cards a:hover { border-color: var(--link); }
-.cards a strong { font-size: 1.125rem; color: var(--navy); }
+.cards strong { font-size: 1.125rem; color: var(--navy); }
 .numbers { grid-template-columns: repeat(3, 1fr); }
-.numbers a { height: 100%; padding: .75rem; }
-.numbers a strong { font-size: 2rem; line-height: 1.2; }
+.numbers.four { grid-template-columns: repeat(2, 1fr); }
+.numbers a, .numbers > li > div { height: 100%; padding: .75rem; }
+.numbers strong { font-size: 2rem; line-height: 1.2; }
 main > button { margin-bottom: 1rem; }
 .note { margin-top: .5rem; }
 
@@ -123,6 +125,7 @@ input[aria-invalid=true] { border: 2px solid var(--bad); }
 .three { grid-template-columns: 4.5rem 4.5rem 1fr; }
 .choice { display: grid; gap: 0 1rem; }
 .choice .check { margin: .5rem 0; }
+.typed { white-space: pre-line; overflow-wrap: anywhere; }
 .report { margin-bottom: 1.5rem; padding: 1rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); overflow-wrap: anywhere; }
 .scroll { overflow-x: auto; overflow-wrap: normal; }
 .plain-table thead { position: static; width: auto; height: auto; clip-path: none; }
@@ -150,6 +153,7 @@ dialog::backdrop { background: rgb(10 20 40 / .6); }
   .term { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
   .cards { grid-template-columns: repeat(3, 1fr); }
   .cards.wide { grid-template-columns: 1fr; }
+  .numbers.four { grid-template-columns: repeat(4, 1fr); }
   .panel form { max-width: 32rem; }
   .choice { grid-template-columns: 1fr 1fr; align-items: center; }
   .score-row { grid-template-columns: repeat(auto-fit, minmax(7rem, 9rem)); }

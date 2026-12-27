@@ -480,6 +480,104 @@ paths:
         '400': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
+  /school/parents:
+    get:
+      summary: Parent accounts with their children
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { name: search, in: query, schema: { type: string, maxLength: 80 } }, { name: page, in: query, schema: { type: integer } }, { name: limit, in: query, schema: { type: integer } }]
+      responses:
+        '200': { description: 'parents, total, page and limit' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /school/students/{id}/family:
+    get:
+      summary: A student's parents and consent decisions
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: 'parents and consent, newest first' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/students/{id}/parents:
+    post:
+      summary: Link a parent to a student
+      description: Give parentId for someone who has an account, or name and email for a new one. A used email answers 409 PARENT_EXISTS.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, properties: { parentId: { type: string }, name: { type: string, maxLength: 120 }, email: { type: string, format: email } } } } } }
+      responses:
+        '201': { description: 'parent, and temporaryPassword for a new account, shown only once' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /school/students/{id}/parents/{parentId}:
+    delete:
+      summary: Unlink a parent from a student
+      description: The parent's account stays, and they stop seeing the student at once.
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }, { name: parentId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '204': { description: Done }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/students/{id}/consent:
+    post:
+      summary: Record a consent decision
+      description: A parent decides for their own child. A school admin records a signed paper form.
+      x-roles: [school_admin, parent]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [decision], properties: { decision: { type: string, enum: [given, withdrawn] }, wording: { type: string, description: The version a parent was shown. Needed when a parent agrees } } } } } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /school/children:
+    get:
+      summary: The signed-in parent's children
+      x-roles: [parent]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      responses:
+        '200': { description: 'children, each with its class and consent' }
+  /school/children/{id}:
+    get:
+      summary: Attendance this term, and which report cards are ready
+      description: Register notes are never included.
+      x-roles: [parent]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: 'student, attendance and reports' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/children/{id}/report:
+    get:
+      summary: One final report card
+      description: A draft answers 404.
+      x-roles: [parent]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }, { name: yearId, in: query, required: true, schema: { type: string } }, { name: term, in: query, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: The same shape as /school/reports with one card }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/announcements:
+    get:
+      summary: Announcements this person may read, newest first
+      x-roles: [school_admin, teacher, parent]
+      parameters: [{ $ref: '#/components/parameters/School' }, { name: page, in: query, schema: { type: integer } }, { name: limit, in: query, schema: { type: integer } }]
+      responses:
+        '200': { description: 'announcements, total, page and limit' }
+    post:
+      summary: Post an announcement
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [title, text, audience], properties: { title: { type: string, maxLength: 120 }, text: { type: string, maxLength: 2000 }, audience: { type: string, enum: [everyone, parents, teachers] }, classId: { type: string, description: Only with the parents audience } } } } } }
+      responses:
+        '201': { description: Created }
+        '400': { $ref: '#/components/responses/Problem' }
+  /school/announcements/{id}/take-down:
+    post:
+      summary: Take an announcement down
+      x-roles: [school_admin]
+      parameters: [{ $ref: '#/components/parameters/School' }, { $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Done }
+        '404': { $ref: '#/components/responses/Problem' }
   /school/students:
     post:
       summary: Add a student

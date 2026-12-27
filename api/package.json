@@ -1,6 +1,6 @@
 {
   "name": "yss-api",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "YourSmartSchool API: one system shared by many schools, with each school's data kept separate.",
   "type": "module",

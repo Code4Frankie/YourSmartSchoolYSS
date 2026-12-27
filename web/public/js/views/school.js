@@ -2,6 +2,7 @@ import { call } from '../api.js';
 import {
   confirm, field, filled, form, fullName, h, heading, nameHeading, pager, say, showPassword, showTime, table, tag, today,
 } from '../ui.js';
+import { studentFamily } from './parents.js';
 import { classSubjects } from './subjects.js';
 import { termName } from './years.js';
 
@@ -117,6 +118,7 @@ export async function studentView({ params: [id], go }) {
     history.length > 0 && h('section', {},
       h('h2', {}, 'Classes by year'),
       h('ul', {}, history.map((e) => h('li', {}, `${e.year}: ${e.class}`)))),
+    !isNew && await studentFamily(student),
   ];
 }
 

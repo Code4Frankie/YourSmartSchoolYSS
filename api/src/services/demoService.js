@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { Attendance, Class, School, Student, User } from '../models/index.js';
+import { Attendance, Class, ParentLink, School, Student, User } from '../models/index.js';
 import { schoolToday } from '../utils/dates.js';
 import { hashPassword } from '../utils/passwords.js';
 import { withAudit } from './auditService.js';
@@ -25,13 +25,14 @@ export async function seedDemo(env) {
   const people = [
     { name: 'Demo Admin', email: 'admin@demo.test', role: 'school_admin' },
     { name: 'Demo Teacher', email: 'teacher@demo.test', role: 'teacher' },
+    { name: 'Demo Parent', email: 'parent@demo.test', role: 'parent' },
   ];
 
   await withAudit({ isTest }, async (session, audit) => {
     const save = { session, ordered: true };
     const [school] = await School.create([{ name: 'Demo School', slug: 'demo-school', isTest }], save);
     const schoolId = school._id;
-    const [, teacher] = await User.create(people.map((p) => ({ ...p, schoolId, passwordHash, isTest })), save);
+    const [, teacher, parent] = await User.create(people.map((p) => ({ ...p, schoolId, passwordHash, isTest })), save);
     const [cls] = await Class.create(
       [{ schoolId, name: 'Primary 4', level: 'primary', classTeacherId: teacher._id, isTest }],
       save,
@@ -42,6 +43,7 @@ export async function seedDemo(env) {
     await Attendance.create(students.map((s) => ({
       schoolId, studentId: s._id, classId: cls._id, date: schoolToday(), status: 'present', recordedBy: teacher._id, isTest,
     })), save);
+    await ParentLink.create(students.slice(0, 2).map((s) => ({ schoolId, parentId: parent._id, studentId: s._id, isTest })), save);
     await audit({ schoolId, action: 'demo.seeded', entity: 'School', entityId: schoolId, count: students.length });
   });
   return { created: true, slug: 'demo-school', accounts: people.map((p) => p.email), password };

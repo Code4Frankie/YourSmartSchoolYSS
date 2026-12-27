@@ -14,8 +14,7 @@ export function h(tag, attributes, ...children) {
   return element;
 }
 
-/** Tells the person something, on screen and to a screen reader. */
-/** Shows a short message. With `keep`, it stays until it is closed. */
+/** Tells the person something, on screen and to a screen reader. With `keep`, it stays until closed. */
 export function say(message, kind = 'good', { keep = false } = {}) {
   const box = document.getElementById('status');
   const close = keep && h('button', { type: 'button', class: 'plain', onclick: () => box.replaceChildren() }, 'Close');

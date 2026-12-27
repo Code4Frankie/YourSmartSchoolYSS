@@ -60,3 +60,14 @@ Every new decision is added here with its date and reason.
 - Marking cannot change once a term has scores. Reason: one report card must not mix two ways of marking. Old results keep the marking they were made with.
 - Only an average of finished subjects is shown. A subject with a missing part has no total or grade.
 - Only the current year's results can be changed. Older report cards can be read by school admins only.
+
+## 2026-12-27: said by Frankiecode
+- Use the logo for the software, with a simpler book and cap.
+
+## 2026-12-27: made while building phase 5 (tell me if you disagree)
+- Only a school admin links parents to children, one at a time. Reason: a wrong link shows one family's child to another. Import for many comes in phase 7.
+- Parents see only final report cards, and never teachers' register notes. Reason: drafts can change, and notes are for staff.
+- One account has one role. Staff who are parents need a second account with another email. Reason: it keeps each person's access easy to see.
+- Consent is asked for once and does not block a parent who has not answered. Reason: the legal wording is still a draft.
+- Announcements are written by school admins only. They are taken down, not deleted, and nothing is sent by SMS or email yet.
+- A parent with no child left at the school no longer sees announcements.

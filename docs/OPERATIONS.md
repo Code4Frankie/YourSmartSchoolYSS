@@ -80,6 +80,21 @@ If a teacher sees "That day is not in a school term", check the term dates.
 
 Unlocking is written to the audit log. If a parent questions a result, look there for who changed it and when.
 
+## Parents
+
+1. Open the student and use **Link a parent**. A new parent gets a temporary password, shown once.
+2. If the email is already used by a parent, you see whose account it is before you link. Check it is the right person, because linking shows them the child's attendance and report cards.
+3. For a second child, open that student and enter the same email.
+4. **Unlink** stops access straight away. To stop the whole account, use **Suspend** under **Parents**.
+
+- Parents see report cards only when every subject is locked. If you unlock results, the card disappears until you lock them again.
+- They never see the notes teachers write on a register.
+- A member of staff who is also a parent needs a second account with a different email.
+
+**Consent:** parents are asked when they sign in. Record a signed paper form on the student's page. To find withdrawals, open the **Audit log** and choose **Consent withdrawn**. Nothing is removed by itself, so speak to the parent.
+
+**Changing the consent wording:** edit the text and its version in `web/public/js/views/family.js`, and the same version in `api/src/services/parentService.js`. Deploy both together. Earlier decisions keep the version they were made with. Nobody is asked again by itself.
+
 ## If a secret leaks
 
 1. **`JWT_SECRET`:** change it in Render. Everyone is signed out and signs in again.

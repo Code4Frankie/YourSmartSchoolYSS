@@ -10,7 +10,7 @@ export function signInView({ go }) {
     autocapitalize: 'none', spellcheck: 'false', autocomplete: 'organization',
   });
   return h('div', { class: 'narrow' },
-    h('p', { class: 'brand' }, 'YourSmartSchool'),
+    h('p', { class: 'brand' }, h('img', { src: '/icons/logo.svg', alt: '', width: '96', height: '96' }), 'YourSmartSchool'),
     heading('Sign in'),
     form({
       label: 'Sign in',

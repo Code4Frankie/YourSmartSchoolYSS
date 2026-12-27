@@ -154,7 +154,7 @@ export async function sheetView({ params: [classId, subjectId, term], go }) {
 
 const attendanceLine = ({ present, days }) => (days > 0 ? `${present} of ${days} days` : 'No registers');
 
-function reportCard(report, card, remarks) {
+export function reportCard(report, card, remarks) {
   const { student } = card;
   const name = fullName(student);
   return h('article', { class: 'report', 'aria-label': `Report card for ${name}` },

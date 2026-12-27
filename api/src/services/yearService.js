@@ -26,7 +26,9 @@ export async function currentTerm(schoolId, session = null) {
   const year = await AcademicYear.findOne({ schoolId, status: 'current' }).session(session).lean();
   if (!year) return null;
   const today = schoolToday();
-  return { yearId: year._id, term: Math.max(1, year.terms.filter((t) => t.startsOn <= today).length) };
+  const term = Math.max(1, year.terms.filter((t) => t.startsOn <= today).length);
+  const { startsOn, endsOn } = year.terms[term - 1];
+  return { yearId: year._id, year: year.name, term, startsOn, endsOn };
 }
 
 const termOn = (year, date) => year.terms.findIndex((t) => t.startsOn <= date && date <= t.endsOn) + 1 || null;

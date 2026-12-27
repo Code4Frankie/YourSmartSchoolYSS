@@ -67,6 +67,14 @@ export async function startTestApp(settings = {}) {
     return { id: res.body.teacher.id, email, as: { token: await login(email, as.slug), slug: as.slug } };
   }
 
+  /** A parent account linked to a student, signed in. */
+  async function createParent(as, n, student) {
+    const email = `p${n}@${as.slug}.test`;
+    const res = await call('POST', `/school/students/${student.id}/parents`, { ...as, body: { name: `Parent ${n}`, email } });
+    await User.updateOne({ _id: res.body.parent.id }, { mustChangePassword: false, passwordHash: await hashPassword(PASS) });
+    return { id: res.body.parent.id, email, as: { token: await login(email, as.slug), slug: as.slug } };
+  }
+
   const createClass = async (as, name, level = 'primary') => (
     (await call('POST', '/school/classes', { ...as, body: { name, level } })).body.class
   );
@@ -75,7 +83,7 @@ export async function startTestApp(settings = {}) {
   );
 
   return {
-    app, env, logs, call, login, createPlatformAdmin, createSchool, createTeacher, createClass, createStudent,
+    app, env, logs, call, login, createPlatformAdmin, createSchool, createTeacher, createParent, createClass, createStudent,
     async stop() {
       await mongoose.disconnect();
       await replset.stop();

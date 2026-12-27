@@ -11,6 +11,9 @@
 | Class history | Which class a student was in each school year | To understand old registers and results |
 | Results | Scores, grades, and remarks by the class teacher and the head | Report cards |
 | Attendance | Present, absent, late or excused, with an optional note | Daily register |
+| Parent accounts | Name, email, scrambled password, last sign-in, and which students they are linked to | To show parents their own children |
+| Consent | Given or withdrawn, when, by whom, online or on paper, and which wording | To prove what was agreed |
+| Announcements | What the school wrote, and for whom | To keep families and staff informed |
 | Staff | Name, email, scrambled password, time of last sign-in | To sign in |
 | Sessions | Which account, start and end times. Removed when they run out | To stay signed in safely |
 | Audit trail | Ids, field names, counts, a code for the caller's address | To show who changed what |
@@ -31,7 +34,12 @@ These are not scrambled beyond the phone's own protection, so staff phones shoul
 
 From a [summary of the Nigeria Data Protection Act 2023](https://fpf.org/blog/nigerias-new-data-protection-act-explained/), which should be checked against the Act and current guidance:
 
-1. Under-18s count as children, and parental consent is generally needed. Who collects it, and where is it recorded? Consent records are planned for phase 5.
+1. Under-18s count as children, and parental consent is generally needed. Consent can now be recorded, online by a linked parent or from a signed form. Please check:
+   - The wording, which is a **draft** (`consentText` in `web/public/js/views/family.js`).
+   - Whether consent is the right legal basis for school records at all, or only for some uses.
+   - Who may consent when parents disagree. Today the newest decision counts, and all are kept.
+   - What must happen after a withdrawal. Today it is recorded and shown, and nothing is removed.
+   - Whether parents must be asked again when the wording changes. Today they are not.
 2. Is each school the controller and YourSmartSchool the processor? What agreement is needed with each school?
 3. Does YourSmartSchool have to register with the Commission?
 4. Data would be stored outside Nigeria (Render in Frankfurt, and the chosen Atlas region). What is needed for that transfer?

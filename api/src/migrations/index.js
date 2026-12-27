@@ -3,12 +3,13 @@ import * as initialIndexes from './001-initial-indexes.js';
 import * as sessionsAlerts from './002-sessions-alerts.js';
 import * as academicYears from './003-academic-years.js';
 import * as results from './004-results.js';
+import * as parents from './005-parents.js';
 
 /**
  * Migrations run in order, once each. Every migration must also be safe to
  * run twice, because two servers may start at the same moment.
  */
-export const migrations = [initialIndexes, sessionsAlerts, academicYears, results];
+export const migrations = [initialIndexes, sessionsAlerts, academicYears, results, parents];
 
 export async function runMigrations() {
   const done = mongoose.connection.collection('migrations');

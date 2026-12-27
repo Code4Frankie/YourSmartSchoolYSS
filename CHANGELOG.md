@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.5 (2026-12-27): Phase 5, parents
+
+### Added
+- Parent accounts. A school admin links a parent on the student's page. If the email is already used, they see whose account it is before linking. Unlinking works straight away.
+- A parents' area: attendance this term, final report cards to read or print, and a list to switch between children.
+- Announcements for everyone, teachers, all parents, or the parents of one class. A school admin can take one down.
+- Consent records: parents agree or withdraw online, and admins record signed forms. Every decision is kept. The wording is a draft for a qualified person.
+- The new, simpler YSS logo on the sign-in page, in the header, and as the phone icon.
+
+### Checked
+- Independent security review: 1 medium and 4 low findings, all fixed. No way was found to see another family's child or another school's data.
+- 519 API tests on real MongoDB 8.0 and 29 browser tests in Chrome pass.
+- Not run yet: the Docker image, GitHub Actions, Render and Vercel. iPhone and Firefox have not been tried.
+
+### Known, to fix in phase 8
+- When the consent wording changes one day, a parent with the app open may have to reopen it twice before the new wording shows. Nothing wrong is recorded meanwhile.
+
+### Not included
+- Messages by SMS or email. They need a provider, which is your choice to make.
+
+### Next: phase 6, fees
+Invoices and recorded payments. No online payment.
+
 ## v1.4 (2026-12-27): Phase 4, grades and report cards
 
 ### Added

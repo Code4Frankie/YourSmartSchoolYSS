@@ -4,7 +4,10 @@ import { clearSession, hasExpiredSession, onOtherTab, readSession } from './sess
 import { clearLists, listWaiting } from './store.js';
 import { clearUnsaved, confirm, h, hasUnsaved, heading, say, showTime } from './ui.js';
 import { accountView, passwordView, signInView } from './views/account.js';
+import { announcementsView } from './views/announcements.js';
 import { classesForAttendance, registerView } from './views/attendance.js';
+import { childReportView, childView, parentHome } from './views/family.js';
+import { parentsView } from './views/parents.js';
 import { schoolsView, schoolView } from './views/platform.js';
 import { reportsView, resultsView, sheetView } from './views/results.js';
 import { classesView, classView, homeView, studentsView, studentView, teachersView } from './views/school.js';
@@ -15,6 +18,7 @@ import { startYearView, yearsView, yearView } from './views/years.js';
 const ADMIN = ['school_admin'];
 const STAFF = ['school_admin', 'teacher'];
 const PLATFORM = ['platform_admin'];
+const PARENT = ['parent'];
 const ANYONE = ['platform_admin', 'school_admin', 'teacher', 'parent'];
 
 /**
@@ -35,6 +39,10 @@ const ROUTES = [
   [/^\/years$/, yearsView, ADMIN],
   [/^\/years\/([0-9a-f]{24})$/, yearView, ADMIN],
   [/^\/years\/([0-9a-f]{24})\/start$/, startYearView, ADMIN],
+  [/^\/parents$/, parentsView, ADMIN],
+  [/^\/child\/([0-9a-f]{24})$/, childView, PARENT],
+  [/^\/child\/([0-9a-f]{24})\/report\/([0-9a-f]{24})\/([123])$/, childReportView, PARENT],
+  [/^\/announcements$/, announcementsView, [...STAFF, ...PARENT]],
   [/^\/teachers$/, teachersView, ADMIN],
   [/^\/attendance$/, classesForAttendance, STAFF],
   [/^\/attendance\/([0-9a-f]{24})\/(\d{4}-\d{2}-\d{2})$/, registerView, STAFF],
@@ -51,16 +59,14 @@ const HOME = { school_admin: homeView, teacher: homeView, platform_admin: school
 /** Menu entries. On a phone the ones after the fourth move under More. */
 const MENU = {
   school_admin: [['#/', 'Home'], ['#/students', 'Students'], ['#/classes', 'Classes'], ['#/attendance', 'Attendance'],
-    ['#/results', 'Results'], ['#/subjects', 'Subjects'], ['#/teachers', 'Teachers'], ['#/years', 'School year'], ['#/alerts', 'Security alerts'], ['#/audit', 'Audit log'], ['#/account', 'Your account']],
-  teacher: [['#/', 'Attendance'], ['#/results', 'Results'], ['#/account', 'Your account']],
+    ['#/results', 'Results'], ['#/subjects', 'Subjects'], ['#/teachers', 'Teachers'], ['#/parents', 'Parents'],
+    ['#/announcements', 'Announcements'], ['#/years', 'School year'], ['#/alerts', 'Security alerts'], ['#/audit', 'Audit log'], ['#/account', 'Your account']],
+  teacher: [['#/', 'Attendance'], ['#/results', 'Results'], ['#/announcements', 'Announcements'], ['#/account', 'Your account']],
   platform_admin: [['#/', 'Schools'], ['#/alerts', 'Alerts'], ['#/audit', 'Audit log'], ['#/account', 'Your account']],
-  parent: [['#/', 'Home'], ['#/account', 'Your account']],
+  parent: [['#/', 'Home'], ['#/announcements', 'Announcements'], ['#/account', 'Your account']],
 };
 const ON_PHONE = 4;
 
-function parentHome() {
-  return [heading('Welcome'), h('p', {}, "The parents' area is being built. Your school will tell you when it opens.")];
-}
 function moreView({ session }) {
   return [heading('More'), h('ul', { class: 'cards wide' },
     MENU[session.user.role].slice(ON_PHONE).map(([href, text]) => h('li', {}, h('a', { href }, h('strong', {}, text)))))];
@@ -68,7 +74,7 @@ function moreView({ session }) {
 
 function menu(role, path) {
   const entries = MENU[role];
-  const isHere = (href) => (href === '#/' ? path === '/' || (role === 'platform_admin' && path.startsWith('/schools'))
+  const isHere = (href) => (href === '#/' ? path === '/' || (role === 'platform_admin' && path.startsWith('/schools')) || path.startsWith('/child/')
     : path.startsWith(href.slice(1)));
   const link = (href, text, className) => h('a', { href, class: className, 'aria-current': isHere(href) ? 'page' : undefined }, text);
   return h('nav', { class: 'menu', 'aria-label': 'Main' },
@@ -126,7 +132,7 @@ async function show({ keepPlace = false } = {}) {
   const main = h('main', { id: 'main', tabindex: '-1' }, content);
   const inside = session && !session.user.mustChangePassword;
   app.replaceChildren(...(inside
-    ? [h('header', {}, h('a', { href: '#/', class: 'brand' }, session.school?.name ?? 'YourSmartSchool'), waitingNote),
+    ? [h('header', {}, h('a', { href: '#/', class: 'brand' }, h('img', { src: '/icons/icon.svg', alt: '', width: '32', height: '32' }), session.school?.name ?? 'YourSmartSchool'), waitingNote),
       menu(session.user.role, path), main]
     : [main]));
   document.title = `${main.querySelector('h1')?.dataset.title ?? main.querySelector('h1')?.textContent} | YourSmartSchool`;
