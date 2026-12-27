@@ -1,6 +1,6 @@
 {
-  "name": "YourSmartSchool",
-  "short_name": "SmartSchool",
+  "name": "YourSmartSchool (YSS)",
+  "short_name": "YSS",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f7fa",

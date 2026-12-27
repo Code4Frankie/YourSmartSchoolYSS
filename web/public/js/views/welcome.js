@@ -56,7 +56,7 @@ export function welcomeView() {
       h('div', { class: 'intro' },
         h('div', {},
           h('h1', { tabindex: '-1' }, 'Run your whole school from one place'),
-          h('p', {}, 'Registers, results, fees and news for parents, together in one simple app for nursery, primary and secondary schools in Nigeria.'),
+          h('p', {}, `${NAME}, or YSS for short, brings registers, results, fees and news for parents together in one simple app for nursery, primary and secondary schools in Nigeria.`),
           h('p', { class: 'free' }, 'Free for now'),
           h('div', { class: 'actions' }, join('gold'),
             h('button', { type: 'button', class: 'clear', onclick: () => { more.scrollIntoView(); more.focus({ preventScroll: true }); } }, 'See what it does'))),
@@ -69,10 +69,10 @@ export function welcomeView() {
     h('section', { class: 'start', 'aria-labelledby': 'start-title' }, h('h2', { id: 'start-title' }, 'How your school joins'),
       h('ol', {}, start.map(([title, text]) => h('li', {}, h('h3', {}, title), h('p', {}, text))))),
     h('section', { class: 'last', 'aria-labelledby': 'last-title' },
-      h('h2', { id: 'last-title' }, `${NAME} is free for now`),
+      h('h2', { id: 'last-title' }, 'YSS is free for now'),
       h('p', {}, 'Ask to add your school today. Teachers and parents get their accounts from their school.'),
       h('div', { class: 'actions' }, join('dark'), signIn('Sign in to your school', 'line'))),
-    h('footer', {}, h('p', {}, NAME), h('p', {}, 'The pictures show a demonstration school. Its records are made up.')));
+    h('footer', {}, h('p', {}, `${NAME} (YSS)`), h('p', {}, 'The pictures show a demonstration school. Its records are made up.')));
 }
 
 const OPENING = 5000;
@@ -91,9 +91,9 @@ export async function playOpening(app) {
   let finish;
   const over = new Promise((done) => { finish = done; });
   const skip = h('button', { type: 'button', class: 'clear', onclick: () => finish() }, 'Skip');
-  const opening = h('div', { class: 'opening', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Welcome to ${NAME}`, tabindex: '-1' },
+  const opening = h('div', { class: 'opening', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Welcome to ${NAME} (YSS)`, tabindex: '-1' },
     h('div', { class: 'coin' }, faces),
-    h('p', { class: 'greeting' }, h('span', {}, 'Welcome to'), h('strong', {}, NAME)),
+    h('p', { class: 'greeting' }, h('span', {}, 'Welcome to'), h('strong', {}, NAME), h('span', {}, 'YSS')),
     skip);
   const onKey = (event) => { if (event.key === 'Escape') finish(); };
 

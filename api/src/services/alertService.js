@@ -1,5 +1,5 @@
 import { describeError } from '../config/logger.js';
-import { Alert, AuditEntry, SchoolRequest } from '../models/index.js';
+import { Alert, AuditEntry, PLATFORM_ROLES, SchoolRequest } from '../models/index.js';
 import { notFound } from '../utils/errors.js';
 import { withAudit } from './auditService.js';
 
@@ -38,7 +38,7 @@ export async function raiseAlert(log, { kind, key, count = 1, schoolId = null, s
   log.warn({ alert: kind, schoolId: schoolId ?? undefined, sourceRef, count }, 'security alert');
 }
 
-/** Warns the platform admin, once a day, when many schools wait for an answer. */
+/** Warns the super admin, once a day, when many schools wait for an answer. */
 export async function checkWaitingSchools(log) {
   const count = await SchoolRequest.countDocuments({ status: 'pending' });
   if (count < SCHOOLS_WAITING) return;
@@ -60,7 +60,7 @@ export async function checkFailedSignIn(log, { sourceRef, schoolId, actorRole, r
   if (schoolId && locked >= LOCKED_IN_ONE_SCHOOL) {
     await raiseAlert(log, { kind: 'accounts_locked', key: schoolId, count: locked, schoolId, isTest });
   }
-  if (lockedNow && ['platform_admin', 'school_admin'].includes(actorRole)) {
+  if (lockedNow && [...PLATFORM_ROLES, 'school_admin'].includes(actorRole)) {
     await raiseAlert(log, { kind: 'admin_locked', key: requestId, schoolId, sourceRef, isTest });
   }
 }

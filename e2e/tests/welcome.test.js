@@ -5,12 +5,15 @@ const title = (page) => page.getByRole('heading', { level: 1, name: 'Run your wh
 
 test('a visitor sees the logo turn for five seconds, once, and then the page @wide', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('dialog', { name: 'Welcome to YourSmartSchool' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Welcome to YourSmartSchool (YSS)' })).toBeVisible();
   await page.waitForSelector('.turning');
-  const from = Date.now();
-  await page.waitForSelector('.leaving');
-  expect(Date.now() - from).toBeGreaterThan(4500);
-  expect(Date.now() - from).toBeLessThan(6500);
+  // Measured inside the page: it fades out too quickly to be sure of catching it from here.
+  const took = await page.evaluate(() => new Promise((done) => {
+    const from = performance.now();
+    new MutationObserver(() => done(performance.now() - from)).observe(document.querySelector('.opening'), { attributeFilter: ['class'] });
+  }));
+  expect(took).toBeGreaterThan(4000);
+  expect(took).toBeLessThan(6500);
   await expect(page.locator('.opening')).toHaveCount(0);
   await expect(title(page)).toBeFocused();
   const broken = () => page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 0).length);

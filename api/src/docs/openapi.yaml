@@ -58,7 +58,7 @@ paths:
   /auth/logout:
     post:
       summary: Sign out
-      x-roles: [platform_admin, school_admin, teacher, parent]
+      x-roles: [platform_admin, platform_schools, platform_support, school_admin, teacher, parent]
       requestBody:
         required: true
         content:
@@ -71,7 +71,7 @@ paths:
   /auth/me:
     get:
       summary: Who is signed in
-      x-roles: [platform_admin, school_admin, teacher, parent]
+      x-roles: [platform_admin, platform_schools, platform_support, school_admin, teacher, parent]
       responses:
         '200': { description: 'user and school' }
         '401': { $ref: '#/components/responses/Problem' }
@@ -79,7 +79,7 @@ paths:
     post:
       summary: Change your own password
       description: Ends every session, including this one, and starts a new one. Store the new tokens.
-      x-roles: [platform_admin, school_admin, teacher, parent]
+      x-roles: [platform_admin, platform_schools, platform_support, school_admin, teacher, parent]
       requestBody:
         required: true
         content:
@@ -147,7 +147,7 @@ paths:
   /platform/signups:
     get:
       summary: List schools that asked to join, oldest first
-      x-roles: [platform_admin]
+      x-roles: [platform_admin, platform_schools, platform_support]
       parameters:
         - { name: status, in: query, schema: { type: string, enum: [pending, approved, declined], default: pending } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
@@ -159,7 +159,7 @@ paths:
     post:
       summary: Let a school in
       description: Creates the school on trial, and its first admin with the password they chose.
-      x-roles: [platform_admin]
+      x-roles: [platform_admin, platform_schools]
       parameters:
         - { $ref: '#/components/parameters/Id' }
       requestBody:
@@ -175,7 +175,7 @@ paths:
   /platform/signups/{id}/decline:
     post:
       summary: Turn a school's request down
-      x-roles: [platform_admin]
+      x-roles: [platform_admin, platform_schools]
       parameters:
         - { $ref: '#/components/parameters/Id' }
       responses:
@@ -184,7 +184,7 @@ paths:
   /platform/schools:
     post:
       summary: Create a school and its first admin
-      x-roles: [platform_admin]
+      x-roles: [platform_admin, platform_schools]
       requestBody:
         required: true
         content:
@@ -204,7 +204,7 @@ paths:
         '409': { $ref: '#/components/responses/Problem' }
     get:
       summary: List schools
-      x-roles: [platform_admin]
+      x-roles: [platform_admin, platform_schools, platform_support]
       parameters:
         - { name: search, in: query, schema: { type: string } }
         - { name: status, in: query, schema: { type: string, enum: [trial, active, suspended, archived] } }
@@ -217,7 +217,7 @@ paths:
   /platform/schools/{id}:
     get:
       summary: Get one school
-      x-roles: [platform_admin]
+      x-roles: [platform_admin, platform_schools, platform_support]
       parameters:
         - { $ref: '#/components/parameters/Id' }
       responses:
@@ -227,7 +227,7 @@ paths:
     patch:
       summary: Open, suspend or archive a school
       description: Suspending or archiving signs everyone in the school out. Nothing is deleted.
-      x-roles: [platform_admin]
+      x-roles: [platform_admin, platform_schools]
       parameters:
         - { $ref: '#/components/parameters/Id' }
       requestBody:
@@ -242,7 +242,7 @@ paths:
   /platform/schools/{id}/admins:
     get:
       summary: List a school's admins
-      x-roles: [platform_admin]
+      x-roles: [platform_admin, platform_schools, platform_support]
       parameters:
         - { $ref: '#/components/parameters/Id' }
       responses:
@@ -252,7 +252,7 @@ paths:
     post:
       summary: Reset a school admin's password
       description: Raises an alert the school can see.
-      x-roles: [platform_admin]
+      x-roles: [platform_admin, platform_schools]
       parameters:
         - { $ref: '#/components/parameters/Id' }
         - { $ref: '#/components/parameters/AdminId' }
@@ -262,7 +262,7 @@ paths:
   /platform/schools/{id}/admins/{adminId}/status:
     patch:
       summary: Suspend or reactivate a school admin
-      x-roles: [platform_admin]
+      x-roles: [platform_admin, platform_schools]
       parameters:
         - { $ref: '#/components/parameters/Id' }
         - { $ref: '#/components/parameters/AdminId' }
@@ -1013,6 +1013,75 @@ paths:
         '200': { description: 'entries, total, page and limit' }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
+  /platform/team:
+    get:
+      summary: The people who run the platform, with their roles
+      x-roles: [platform_admin]
+      responses:
+        '200': { description: team }
+    post:
+      summary: Add someone to the platform team
+      description: platform_admin is the super admin, who may do everything. platform_schools lets schools in and looks after them. platform_support only looks.
+      x-roles: [platform_admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, email, role]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 80 }
+                email: { type: string, format: email }
+                role: { type: string, enum: [platform_admin, platform_schools, platform_support] }
+      responses:
+        '201': { description: 'member, and a temporaryPassword that is shown once' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /platform/team/{id}/role:
+    patch:
+      summary: Give a team member another role
+      description: They are signed out. Nobody can change their own role.
+      x-roles: [platform_admin]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [role], properties: { role: { type: string, enum: [platform_admin, platform_schools, platform_support] } } }
+      responses:
+        '200': { description: member }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /platform/team/{id}/status:
+    patch:
+      summary: Suspend or reactivate a team member
+      x-roles: [platform_admin]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [status], properties: { status: { type: string, enum: [active, suspended] } } }
+      responses:
+        '200': { description: user }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /platform/team/{id}/reset-password:
+    post:
+      summary: Give a team member a temporary password, shown once
+      x-roles: [platform_admin]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200': { description: temporaryPassword }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /platform/alerts:
     get:
       summary: List security alerts

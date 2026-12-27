@@ -1,5 +1,5 @@
 import { auditContext } from '../middleware/requestContext.js';
-import { accountSummary, MANAGED_BY_PLATFORM, resetPassword, setAccountStatus } from '../services/accountService.js';
+import { accountSummary, MANAGED_BY_PLATFORM, resetPassword, setAccountStatus, stillAllowed } from '../services/accountService.js';
 import { quietly, raiseAlert } from '../services/alertService.js';
 import * as platformService from '../services/platformService.js';
 import { idParams } from '../validators/common.js';
@@ -8,16 +8,18 @@ import {
 } from '../validators/platform.validator.js';
 import { accountStatusBody } from '../validators/user.validator.js';
 
-const roles = ['platform_admin'];
+const LOOK = ['platform_admin', 'platform_schools', 'platform_support'];
+const CHANGE = ['platform_admin', 'platform_schools'];
 const target = (req) => ({
   schoolId: req.valid.params.id, userId: req.valid.params.adminId, roles: MANAGED_BY_PLATFORM,
+  check: (session) => stillAllowed(auditContext(req), session),
 });
 
 export const platformRoutes = [
   {
     method: 'POST',
     path: '/platform/schools',
-    roles,
+    roles: CHANGE,
     validate: { body: createSchoolBody },
     async handler(req, res) {
       const { school, admin, temporaryPassword } = await platformService.createSchool(auditContext(req), req.valid.body);
@@ -31,7 +33,7 @@ export const platformRoutes = [
   {
     method: 'GET',
     path: '/platform/schools',
-    roles,
+    roles: LOOK,
     validate: { query: listSchoolsQuery },
     async handler(req, res) {
       res.json(await platformService.listSchools(req.valid.query));
@@ -40,7 +42,7 @@ export const platformRoutes = [
   {
     method: 'GET',
     path: '/platform/schools/:id',
-    roles,
+    roles: LOOK,
     validate: { params: idParams },
     async handler(req, res) {
       const school = await platformService.getSchool(req.valid.params.id);
@@ -51,7 +53,7 @@ export const platformRoutes = [
   {
     method: 'PATCH',
     path: '/platform/schools/:id/status',
-    roles,
+    roles: CHANGE,
     validate: { params: idParams, body: schoolStatusBody },
     async handler(req, res) {
       const school = await platformService.setSchoolStatus(auditContext(req), req.valid.params.id, req.valid.body.status);
@@ -61,7 +63,7 @@ export const platformRoutes = [
   {
     method: 'GET',
     path: '/platform/schools/:id/admins',
-    roles,
+    roles: LOOK,
     validate: { params: idParams },
     async handler(req, res) {
       const admins = await platformService.listSchoolAdmins(req.valid.params.id);
@@ -71,7 +73,7 @@ export const platformRoutes = [
   {
     method: 'POST',
     path: '/platform/schools/:id/admins/:adminId/reset-password',
-    roles,
+    roles: CHANGE,
     validate: { params: schoolAdminParams },
     async handler(req, res) {
       const schoolId = req.valid.params.id;
@@ -84,7 +86,7 @@ export const platformRoutes = [
   {
     method: 'PATCH',
     path: '/platform/schools/:id/admins/:adminId/status',
-    roles,
+    roles: CHANGE,
     validate: { params: schoolAdminParams, body: accountStatusBody },
     async handler(req, res) {
       const user = await setAccountStatus(auditContext(req), { ...target(req), status: req.valid.body.status });

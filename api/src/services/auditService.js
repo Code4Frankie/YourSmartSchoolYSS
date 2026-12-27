@@ -22,9 +22,9 @@ const DAY_MS = 86_400_000;
 /**
  * Reads the audit trail, newest first. `scope` is { schoolId } for a school,
  * or {} for the platform. Names are looked up only now, for the screen, and
- * only when `withNames` is set. They are never stored in the trail.
+ * only for the people in `namesOf`. They are never stored in the trail.
  */
-export async function listAudit(scope, { action, actorId, entityId, from, to, page, limit }, { withNames }) {
+export async function listAudit(scope, { action, actorId, entityId, from, to, page, limit }, { namesOf }) {
   const query = { ...scope };
   if (action) query.action = action;
   if (actorId) query.actorId = actorId;
@@ -38,11 +38,10 @@ export async function listAudit(scope, { action, actorId, entityId, from, to, pa
   ]);
 
   const names = new Map();
-  if (withNames) {
-    const ids = [...new Set(entries.map((e) => e.actorId).filter(Boolean).map(String))];
-    for (const user of await User.find({ _id: { $in: ids }, ...scope }).select('name role').lean()) {
-      names.set(String(user._id), user.name);
-    }
+  const people = entries.flatMap((e) => [e.actorId, e.entity === 'User' && e.entityId]);
+  const ids = [...new Set(people.filter(Boolean).map(String))];
+  for (const user of await User.find({ _id: { $in: ids }, ...namesOf }).select('name email').lean()) {
+    names.set(String(user._id), user.name || user.email);
   }
   return {
     entries: entries.map((e) => ({
@@ -50,7 +49,7 @@ export async function listAudit(scope, { action, actorId, entityId, from, to, pa
       at: e.at,
       action: e.action,
       actor: e.actorId ? { id: String(e.actorId), role: e.actorRole, name: names.get(String(e.actorId)) ?? null } : null,
-      entity: e.entity ? { type: e.entity, id: e.entityId ? String(e.entityId) : null } : null,
+      entity: e.entity ? { type: e.entity, id: e.entityId ? String(e.entityId) : null, name: names.get(String(e.entityId)) ?? null } : null,
       schoolId: e.schoolId ? String(e.schoolId) : null,
       changedFields: e.changedFields ?? [],
       count: e.count ?? null,

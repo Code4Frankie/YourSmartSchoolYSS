@@ -5,7 +5,7 @@ import { idParams } from '../validators/common.js';
 import { listAlertsQuery, listAuditQuery } from '../validators/security.validator.js';
 
 /** The same three routes twice: one school's own, and the whole platform's. */
-function routesFor(area, roles, scopeOf, withNames) {
+function routesFor(area, roles, scopeOf, namesOf = scopeOf) {
   return [
     {
       method: 'GET',
@@ -13,7 +13,7 @@ function routesFor(area, roles, scopeOf, withNames) {
       roles,
       validate: { query: listAuditQuery },
       async handler(req, res) {
-        res.json(await listAudit(scopeOf(req), req.valid.query, { withNames }));
+        res.json(await listAudit(scopeOf(req), req.valid.query, { namesOf: namesOf(req) }));
       },
     },
     {
@@ -38,7 +38,7 @@ function routesFor(area, roles, scopeOf, withNames) {
 }
 
 export const securityRoutes = [
-  ...routesFor('school', ['school_admin'], (req) => ({ schoolId: req.user.schoolId }), true),
-  // The platform sees every school's trail as ids only, without names.
-  ...routesFor('platform', ['platform_admin'], () => ({}), false),
+  ...routesFor('school', ['school_admin'], (req) => ({ schoolId: req.user.schoolId })),
+  // The platform sees every school's trail as ids only. Only its own team is named.
+  ...routesFor('platform', ['platform_admin'], () => ({}), () => ({ schoolId: null })),
 ];

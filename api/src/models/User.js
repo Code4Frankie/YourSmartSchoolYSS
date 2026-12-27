@@ -1,7 +1,12 @@
 import { mongoose } from '../config/database.js';
 import { cleanJson, testDataFlag } from './plugins.js';
 
-export const ROLES = ['platform_admin', 'school_admin', 'teacher', 'parent'];
+// The people who run the platform: the super admin (everything), the schools
+// admin (lets schools in and looks after them) and support (only looks).
+export const PLATFORM_ROLES = ['platform_admin', 'platform_schools', 'platform_support'];
+// Those of them who may let schools in and change them.
+export const SCHOOLS_TEAM = ['platform_admin', 'platform_schools'];
+export const ROLES = [...PLATFORM_ROLES, 'school_admin', 'teacher', 'parent'];
 
 /**
  * User: emails are unique within a school, not across the platform, so two

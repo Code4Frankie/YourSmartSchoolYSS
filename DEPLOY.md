@@ -47,7 +47,7 @@ curl https://YOUR-API.onrender.com/health/ready
 
 Expect `{"status":"ok","demoMode":false}` and `{"status":"ok"}`. A free service can take about a minute to wake up.
 
-## 4. Create the platform admin
+## 4. Create the super admin
 
 Free Render services have no shell, so run this from your own machine. Temporarily add your own address in Atlas network access first.
 
@@ -147,7 +147,7 @@ A backup only goes into an **empty** database, so it can never write over anythi
    export JWT_SECRET=$(openssl rand -hex 32) CORS_ORIGINS=http://localhost:3000 NODE_ENV=development DEMO_MODE=false
    npm --prefix api start
    ```
-   In a second window, from the repo root: `node web/dev-server.mjs`. Open http://localhost:3000 and sign in as the platform admin. You can reset and suspend school admins there, or suspend a whole school until its own admin has redone the changes for teachers and parents.
+   In a second window, from the repo root: `node web/dev-server.mjs`. Open http://localhost:3000 and sign in as the super admin. You can reset and suspend school admins there, or suspend a whole school until its own admin has redone the changes for teachers and parents.
 5. Stop both with Ctrl+C, run `unset MONGODB_URI BACKUP_PASSWORD JWT_SECRET CORS_ORIGINS NODE_ENV DEMO_MODE`, and remove your address from Atlas.
 6. In Render, change `MONGODB_URI` to the new database and resume the service. Everyone signs in again.
 7. Tell the schools which days they must enter again.

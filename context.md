@@ -15,7 +15,7 @@ Lines marked [CONFIRM] are my reading of the code, the README and the earlier ch
 - The Casmiah site itself is separate work and is paused.
 
 ## Users
-- Platform admin: creates schools.
+- Platform team: super admin (everything), schools admin (lets schools in and looks after them), support (only looks).
 - School admin: manages students, classes and teachers in one school.
 - Teacher: takes attendance for the class they are the class teacher of.
 - Parent: sees their own children's attendance and final report cards, reads announcements, and gives or withdraws consent.

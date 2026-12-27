@@ -21,7 +21,7 @@ The sign-in message is the same for every failure on purpose. It stops strangers
 
 Every answer carries an `X-Request-Id`. Search for that id in Render's logs. The same id is on the audit entry.
 
-Open **Audit log** in the web app. School admins see their own school, with names. The platform admin sees every school, without names. Filter by what happened and by date. To see every change to one student, use the API: `GET /api/v1/school/audit?entityId=` and the student's id.
+Open **Audit log** in the web app. School admins see their own school, with names. The super admin sees every school, but only the platform team is named. Filter by what happened and by date. To see every change to one student, use the API: `GET /api/v1/school/audit?entityId=` and the student's id.
 
 Entries hold ids and field names, never names or phone numbers. A person's name is looked up only when a school admin opens the log. The place code stands for the caller's internet address: the same code means the same address.
 
@@ -36,8 +36,23 @@ Open **Security alerts** in the web app, and mark each one as seen. They also ap
 | `admin_locked` | An admin account was locked | Call that person on a number you already have |
 | `session_reused` | Two devices used the same sign-in, so it was ended | Ask the person to sign in again and change their password. Check for a lost or shared device |
 | `bulk_export` | One person took out every student or parent, or 100 rows or more in a day | Look in the audit log for who it was. Ask them if you do not know why |
+| `team_changed` | Someone was added to the platform team, suspended, or got another role or a new password | If you did not expect it, look in the audit log and suspend the account under **Team** |
 | `many_signups` | 50 or more schools are waiting for an answer. Raised once a day | Look at **Requests**. If they are not real, set `SIGNUPS_OPEN=false` for a while |
 | `admin_password_reset` | The platform reset a school admin's password | If the school did not ask for it, suspend the account and investigate |
+
+## The platform team
+
+A super admin opens **Team** to add people, change their role, reset a password or suspend someone.
+
+| Role | May do |
+| --- | --- |
+| Super admin | Everything, including the team, security alerts and the audit log |
+| Schools admin | Answer requests, add and suspend schools, reset and suspend school admins |
+| Support | See schools, their admins and requests, with phone numbers. Change nothing |
+
+A person signs in with their email, ticking "I manage the YourSmartSchool platform". The first password is shown once: read it out to them. They choose their own at the first sign-in.
+
+Give each person the smallest role that is enough. A schools admin can reset a school admin's password, and could so get into that school. The school sees an alert when that happens. Suspend people on the day they leave. Then look in the audit log for passwords they reset and schools they added, and reset those passwords again if in doubt. Nobody can change or suspend their own account, so one super admin always stays.
 
 ## Schools that ask to join
 
@@ -54,10 +69,11 @@ You can still add a school yourself under **Schools**. To stop requests, set `SI
 ## Forgotten passwords
 
 1. Confirm who is asking, by phone or in person. Do not rely on an email or a text.
-2. A school admin resets teachers. The platform admin resets school admins.
+2. A school admin resets teachers. A schools admin or super admin resets school admins.
 3. Read out or hand over the temporary password. It is shown once and must be changed at first sign-in.
+4. A super admin resets the platform team, under **Team**.
 
-A platform admin who forgets their own password needs a developer. Consider having two platform admins.
+If the only super admin forgets their password, a developer must help. Have two.
 
 ## Suspending a school or account
 
@@ -156,7 +172,7 @@ Write down the time you found out. Suspend the account or school involved. Keep 
 
 ## Not in place yet
 
-- Two-step sign-in. The platform admin can reach every school, so use a long password from a password manager that is used nowhere else
+- Two-step sign-in. A super admin or schools admin can reach every school, so use a long password from a password manager that is used nowhere else
 - Backups that run by themselves, unless the database plan includes them
 - Deleting a student's records for good, or removing old ones after some years
 - Changing or removing a school's contact name and phone number in the app

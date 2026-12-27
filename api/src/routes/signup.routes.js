@@ -5,7 +5,8 @@ import * as signupService from '../services/signupService.js';
 import { idParams } from '../validators/common.js';
 import { approveBody, listSignupsQuery, referenceBody, signupBody } from '../validators/signup.validator.js';
 
-const roles = ['platform_admin'];
+const LOOK = ['platform_admin', 'platform_schools', 'platform_support'];
+const CHANGE = ['platform_admin', 'platform_schools'];
 
 export const signupRoutes = [
   {
@@ -32,7 +33,7 @@ export const signupRoutes = [
   {
     method: 'GET',
     path: '/platform/signups',
-    roles,
+    roles: LOOK,
     validate: { query: listSignupsQuery },
     async handler(req, res) {
       res.json(await signupService.listRequests(req.valid.query));
@@ -41,7 +42,7 @@ export const signupRoutes = [
   {
     method: 'POST',
     path: '/platform/signups/:id/approve',
-    roles,
+    roles: CHANGE,
     validate: { params: idParams, body: approveBody },
     async handler(req, res) {
       const school = await signupService.approveRequest(auditContext(req), req.valid.params.id, req.valid.body);
@@ -51,7 +52,7 @@ export const signupRoutes = [
   {
     method: 'POST',
     path: '/platform/signups/:id/decline',
-    roles,
+    roles: CHANGE,
     validate: { params: idParams },
     async handler(req, res) {
       await signupService.declineRequest(auditContext(req), req.valid.params.id);

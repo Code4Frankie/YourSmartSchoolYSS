@@ -1,7 +1,7 @@
 import { mongoose } from '../config/database.js';
 import { testDataFlag } from './plugins.js';
 
-export const ALERT_KINDS = ['failed_sign_ins', 'accounts_locked', 'admin_locked', 'admin_password_reset', 'session_reused', 'bulk_export', 'many_signups'];
+export const ALERT_KINDS = ['failed_sign_ins', 'accounts_locked', 'admin_locked', 'admin_password_reset', 'session_reused', 'bulk_export', 'many_signups', 'team_changed'];
 
 /**
  * Alert: something an admin should look at. Like audit entries, it holds

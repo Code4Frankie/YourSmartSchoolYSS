@@ -89,6 +89,9 @@ export function form({ submit, label, busy = 'Saving…', cancel }, ...fields) {
   return element;
 }
 
+/** The short name with the full one under it. */
+export const brandName = () => h('span', { class: 'brand-name' }, h('strong', {}, 'YSS'), ' ', h('span', {}, 'YourSmartSchool'));
+
 /** Asks before something that matters. Answers true or false. */
 export function confirm({ title, text, yes, no = 'Cancel' }) {
   return new Promise((done) => {

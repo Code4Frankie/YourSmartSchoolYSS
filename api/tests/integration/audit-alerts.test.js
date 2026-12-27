@@ -42,10 +42,12 @@ describe('Audit log screen', () => {
     }
   });
 
-  test('shows the platform every school, without names', async () => {
+  test('shows the platform every school, naming only its own team', async () => {
     const { body } = await t.call('GET', '/platform/audit', { ...platform, query: { limit: 100 } });
     expect(new Set(body.entries.map((e) => e.schoolId)).size).toBeGreaterThanOrEqual(2);
-    expect(body.entries.every((e) => !e.actor || e.actor.name === null)).toBe(true);
+    // Only the platform's own team is named, never people at a school.
+    for (const { actor } of body.entries.filter((e) => e.actor)) expect(actor.name === null).toBe(!actor.role.startsWith('platform_'));
+    expect(JSON.stringify(body)).not.toMatch(/Teacher \d|@lafia/);
   });
 });
 

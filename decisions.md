@@ -108,5 +108,12 @@ Every new decision is added here with its date and reason.
 - No email is sent, because no provider is chosen. The school sees its answer on the same page, or with its code on another device. It chooses its own password at the start, so none has to be passed on.
 - A request is removed 30 days after the answer, or after 90 days without one (my choice). The contact's name and phone number stay with a school that joined. Reason: you need to be able to call it.
 - You asked for two WhatsApp support buttons without the numbers showing. The numbers are a setting on the API, and are not in the code, the page or its links. WhatsApp itself shows the number once a chat opens.
-- Demo names from you: Mbawuar Sec. Sch., admin Muemue Vitalis, student Cedric Ahile. The demo classes are now JSS and SS, because it is a secondary school.
+- Demo names from you: Mbawuar Sec. Sch., admin Muemue Vitalis, student Fadoon Ahile (a made-up name). The demo classes are now JSS and SS, because it is a secondary school.
 - You asked for the turning logo while pages load and after signing in. It only shows when a page takes longer than a quarter of a second (my choice). Reason: a flash on every click would feel slower.
+
+## 2026-12-27: roles for the platform team
+- You asked for the super admin to create other admins with different roles. The first platform admin is the super admin.
+- The roles are our suggestion: super admin (everything), schools admin (requests, schools and their admins) and support (only looks). Reason: each person should reach only what their work needs.
+- Nobody can change, suspend or reset their own account here. Reason: the platform can never be left without a super admin.
+- Only a super admin sees the security alerts, the audit log and the team. Every change to the team raises an alert. Reason: a stolen super admin account should be noticed.
+- You asked for YSS to be a professional short name of the product. The page for visitors introduces it as "YourSmartSchool, or YSS for short". Afterwards YSS is used where space is small. Formal texts, such as the consent wording, keep the full name (our reading).

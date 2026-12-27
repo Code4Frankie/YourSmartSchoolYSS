@@ -16,6 +16,7 @@ import { securityRoutes } from './security.routes.js';
 import { signupRoutes } from './signup.routes.js';
 import { studentRoutes } from './student.routes.js';
 import { supportRoutes } from './support.routes.js';
+import { teamRoutes } from './team.routes.js';
 import { userRoutes } from './user.routes.js';
 import { yearRoutes } from './year.routes.js';
 
@@ -29,6 +30,7 @@ export const routes = [
   ...signupRoutes,
   ...supportRoutes,
   ...platformRoutes,
+  ...teamRoutes,
   ...schoolRoutes,
   ...userRoutes,
   ...yearRoutes,

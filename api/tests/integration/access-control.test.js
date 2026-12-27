@@ -7,26 +7,33 @@ import { PASS, startTestApp } from '../helpers/testApp.js';
  * Written out by hand, separately from the route files, so that opening a
  * route to a new role has to be a deliberate change in two places.
  */
+const LOOK = ['platform_admin', 'platform_schools', 'platform_support'];
+const CHANGE = ['platform_admin', 'platform_schools'];
 const EXPECTED = {
   'POST /auth/login': 'public',
   'POST /auth/renew': 'public',
-  'POST /auth/logout': ['platform_admin', 'school_admin', 'teacher', 'parent'],
-  'GET /auth/me': ['platform_admin', 'school_admin', 'teacher', 'parent'],
-  'POST /auth/password': ['platform_admin', 'school_admin', 'teacher', 'parent'],
+  'POST /auth/logout': [...LOOK, 'school_admin', 'teacher', 'parent'],
+  'GET /auth/me': [...LOOK, 'school_admin', 'teacher', 'parent'],
+  'POST /auth/password': [...LOOK, 'school_admin', 'teacher', 'parent'],
   'POST /signups': 'public',
   'POST /signups/status': 'public',
   'GET /support': 'public without a form',
   'GET /support/:number/chat': 'public',
-  'GET /platform/signups': ['platform_admin'],
-  'POST /platform/signups/:id/approve': ['platform_admin'],
-  'POST /platform/signups/:id/decline': ['platform_admin'],
-  'POST /platform/schools': ['platform_admin'],
-  'GET /platform/schools': ['platform_admin'],
-  'GET /platform/schools/:id': ['platform_admin'],
-  'PATCH /platform/schools/:id/status': ['platform_admin'],
-  'GET /platform/schools/:id/admins': ['platform_admin'],
-  'POST /platform/schools/:id/admins/:adminId/reset-password': ['platform_admin'],
-  'PATCH /platform/schools/:id/admins/:adminId/status': ['platform_admin'],
+  'GET /platform/signups': LOOK,
+  'POST /platform/signups/:id/approve': CHANGE,
+  'POST /platform/signups/:id/decline': CHANGE,
+  'POST /platform/schools': CHANGE,
+  'GET /platform/schools': LOOK,
+  'GET /platform/schools/:id': LOOK,
+  'PATCH /platform/schools/:id/status': CHANGE,
+  'GET /platform/schools/:id/admins': LOOK,
+  'POST /platform/schools/:id/admins/:adminId/reset-password': CHANGE,
+  'PATCH /platform/schools/:id/admins/:adminId/status': CHANGE,
+  'GET /platform/team': ['platform_admin'],
+  'POST /platform/team': ['platform_admin'],
+  'PATCH /platform/team/:id/role': ['platform_admin'],
+  'PATCH /platform/team/:id/status': ['platform_admin'],
+  'POST /platform/team/:id/reset-password': ['platform_admin'],
   'GET /platform/audit': ['platform_admin'],
   'GET /platform/alerts': ['platform_admin'],
   'POST /platform/alerts/:id/seen': ['platform_admin'],
@@ -93,14 +100,15 @@ const EXPECTED = {
   'POST /school/attendance': ['school_admin', 'teacher'],
   'GET /school/attendance': ['school_admin', 'teacher'],
 };
-const ROLES = ['anonymous', 'platform_admin', 'school_admin', 'teacher', 'parent'];
+const ROLES = ['anonymous', ...LOOK, 'school_admin', 'teacher', 'parent'];
 
 let t;
 const callers = {};
 
 beforeAll(async () => {
-  t = await startTestApp();
+  t = await startTestApp({ API_RATE_LIMIT_PER_MINUTE: '5000' }); // more calls than a person makes
   callers.platform_admin = { token: await t.createPlatformAdmin(), slug: 'lafia' };
+  for (const role of ['platform_schools', 'platform_support']) callers[role] = { token: await t.createPlatformAdmin(`${role}@yss.test`, role), slug: 'lafia' };
   const lafia = await t.createSchool(callers.platform_admin.token, 'Lafia Academy', 'lafia');
   callers.school_admin = lafia.as;
   callers.teacher = (await t.createTeacher(lafia.as, 1)).as;

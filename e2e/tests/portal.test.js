@@ -208,9 +208,14 @@ test('saving again before the clash is shown does not replace the school\'s regi
   await officeSaves(school, { status: 'absent', note: 'From the office' });
   await page.goto(`/#/attendance/${school.cls.id}/${today()}`);
   await expect(page.getByText('No connection. Your marks')).toBeVisible();
+  // The app sends the waiting register by itself. Held back here, so that the click comes first.
+  let letGo;
+  const clicked = new Promise((done) => { letGo = done; });
+  await page.route('**/school/attendance', async (route) => { if (route.request().method() === 'POST') await clicked; await route.continue(); });
   await context.setOffline(false);
   await page.reload();
   await page.getByRole('button', { name: 'Save register' }).click();
+  letGo();
   await expect(page.getByText('Alpha, Test: absent, note: From the office')).toBeVisible();
   expect(await savedMarks(school)).toEqual(['absent', 'absent', 'absent']);
   await page.getByRole('button', { name: 'Keep what the school has' }).click();
@@ -335,7 +340,7 @@ test('children\'s names stay out of the browser history', async ({ page }) => {
   expect(page.url()).not.toContain('Bravo');
   await page.getByRole('link', { name: 'Bravo, Test' }).click();
   await expect(page.getByRole('heading', { name: 'Bravo, Test' })).toBeVisible();
-  expect(await page.title()).toBe('Student | YourSmartSchool');
+  expect(await page.title()).toBe('Student | YSS');
 });
 
 test('signing out removes names, and warns about unsent registers', async ({ page, context }) => {

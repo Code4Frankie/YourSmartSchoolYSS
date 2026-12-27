@@ -2,6 +2,7 @@ import { OPEN_SCHOOL_STATUSES, School, SchoolRequest, User } from '../models/ind
 import { conflict, isDuplicateKey, notFound } from '../utils/errors.js';
 import { hashPassword, temporaryPassword } from '../utils/passwords.js';
 import { containing } from '../utils/text.js';
+import { stillAllowed } from './accountService.js';
 import { withAudit } from './auditService.js';
 import { endSessions } from './sessionService.js';
 
@@ -14,6 +15,7 @@ export async function createSchool(context, { name, slug, adminEmail, adminPassw
   const passwordHash = await hashPassword(adminPassword ?? madeUp);
   try {
     return await withAudit(context, async (session, audit) => {
+      await stillAllowed(context, session);
       const [school] = await School.create([{ name, slug }], { session });
       const [admin] = await User.create(
         [{ schoolId: school._id, email: adminEmail, passwordHash, role: 'school_admin', mustChangePassword: true }],
@@ -62,6 +64,7 @@ export async function listSchoolAdmins(schoolId) {
 /** Closing a school signs everyone in it out. Nothing is deleted. */
 export async function setSchoolStatus(context, schoolId, status) {
   return withAudit({ ...context, schoolId }, async (session, audit) => {
+    await stillAllowed(context, session);
     const school = await School.findById(schoolId).session(session);
     if (!school) throw notFound('We could not find that school.');
     const isOpen = (value) => OPEN_SCHOOL_STATUSES.includes(value);

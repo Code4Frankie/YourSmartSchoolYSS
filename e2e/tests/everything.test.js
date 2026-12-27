@@ -82,7 +82,7 @@ test('every screen of the platform admin is accessible and fits @only-wide', asy
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('banner')).toBeVisible();
-  await look(page, ['/', '/requests', `/schools/${school.id}`, '/alerts', '/audit', '/account']);
+  await look(page, ['/', '/requests', `/schools/${school.id}`, '/team', '/alerts', '/audit', '/account']);
 });
 
 const worker = join(tmpdir(), `yss-browser-tests-${WEB_PORT}`, 'sw.js');

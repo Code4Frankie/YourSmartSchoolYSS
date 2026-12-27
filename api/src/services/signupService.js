@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { School, SchoolRequest, User } from '../models/index.js';
 import { AppError, conflict, isDuplicateKey, notFound } from '../utils/errors.js';
 import { codeFrom, hashPassword } from '../utils/passwords.js';
+import { stillAllowed } from './accountService.js';
 import { withAudit } from './auditService.js';
 
 export const PENDING_DAYS = 90;
@@ -97,6 +98,7 @@ const gone = () => notFound('We could not find that request. It may have been an
 export async function approveRequest(context, requestId, { slug }) {
   try {
     return await withAudit(context, async (session, audit) => {
+      await stillAllowed(context, session);
       const request = await decide(requestId, { status: 'approved', slug }, session);
       if (!request) throw gone();
       const { isTest } = request;
@@ -119,6 +121,7 @@ export async function approveRequest(context, requestId, { slug }) {
 
 export async function declineRequest(context, requestId) {
   await withAudit(context, async (session, audit) => {
+    await stillAllowed(context, session);
     if (!(await decide(requestId, { status: 'declined' }, session))) throw gone();
     await audit({ action: 'signup.declined', entity: 'SchoolRequest', entityId: requestId });
   });

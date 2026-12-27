@@ -1,4 +1,4 @@
-/** Creates the first platform admin. Run once, after the database is set up. */
+/** Creates the first super admin. Run once, after the database is set up. */
 import 'dotenv/config';
 import { connectDB, mongoose } from '../src/config/database.js';
 import { runMigrations } from '../src/migrations/index.js';
@@ -12,7 +12,7 @@ try {
     adminEmail: process.env.PLATFORM_ADMIN_EMAIL,
     adminPassword: process.env.PLATFORM_ADMIN_PASSWORD,
   });
-  console.log(created ? 'Platform admin created.' : 'That platform admin already exists. Nothing changed.');
+  console.log(created ? 'Super admin created.' : 'An account with that email already exists. Nothing changed. If nobody can sign in as super admin, use another email.');
 } catch (err) {
   console.error(err.message);
   process.exitCode = 1;

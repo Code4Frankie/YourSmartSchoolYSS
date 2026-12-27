@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.11 (2026-12-27): A team with roles
+
+### Added
+- **Team**, for the super admin: add people, change their role, reset a password, suspend.
+- Three roles. Super admin: everything. Schools admin: requests, schools and their admins. Support: sees schools and requests, and changes nothing.
+- A security alert for every change to the team.
+
+### Changed
+- YSS is now the short name of YourSmartSchool: under the app icon, in the browser tab, in the menu and on the page for visitors. Receipts, report cards and the consent wording are as they were.
+- The demo student was renamed, also in the pictures on the page for visitors. A demo school you already have gets the new name when you run `seed-demo` again.
+- The platform admin is now called the super admin. Existing accounts keep working and need no change.
+- The audit log shows who a change to an account was about. The platform's own log names only its team. People at schools stay without names there.
+
+### Checked
+- Independent security review: nothing serious. No smaller role could gain rights, and a super admin always remained. The points it found were fixed.
+- 886 API tests on real MongoDB 8.0 and 57 browser tests in Chrome pass, including an accessibility check of the new page on a phone and a computer. Three browser tests failed at first because of their own timing. They were corrected and then passed three times each; the app was not changed for it.
+
 ## v1.10 (2026-12-27): Schools can join
 
 ### Added
@@ -10,7 +27,7 @@
 - The logo turns while a page loads, and after signing in.
 
 ### Changed
-- Demo: Mbawuar Sec. Sch., admin Muemue Vitalis, student Cedric Ahile, and JSS and SS classes. A demo school you already have gets the new names when you run `seed-demo` again.
+- Demo: Mbawuar Sec. Sch., admin Muemue Vitalis, and JSS and SS classes. A demo school you already have gets the new names when you run `seed-demo` again.
 - The pictures on the page for visitors show the new names.
 
 ### Known

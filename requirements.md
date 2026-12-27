@@ -22,6 +22,7 @@ The phase order is the one approved on 2026-12-27. Items marked (Casmiah) copy s
 - Schools ask to join, the platform admin lets them in, and the new school is shown its first steps (v1.10).
 - WhatsApp support buttons, without showing the numbers (v1.10).
 - The logo turns while a page loads and after signing in (v1.10).
+- A platform team with three roles, managed by the super admin (v1.11).
 
 ## Proposed order
 0. Foundations and repair: done in v1.0

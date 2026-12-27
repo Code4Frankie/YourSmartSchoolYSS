@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { OPEN_SCHOOL_STATUSES, School, Session, User } from '../models/index.js';
+import { OPEN_SCHOOL_STATUSES, PLATFORM_ROLES, School, Session, User } from '../models/index.js';
 import { signToken } from './tokenService.js';
 
 // Keyed with JWT_SECRET, so changing that setting ends every session.
@@ -14,8 +14,8 @@ export async function loadAccount(env, userId) {
   const user = await User.findOne({ _id: userId, status: 'active' })
     .select('name email role schoolId isTest mustChangePassword').lean();
   if (!user || (user.isTest && !env.demoMode)) return null;
-  // Only a platform admin may have no school. Anything else is refused.
-  if ((user.role === 'platform_admin') !== (user.schoolId === null)) return null;
+  // Only the platform's own team may have no school. Anything else is refused.
+  if (PLATFORM_ROLES.includes(user.role) !== (user.schoolId === null)) return null;
   if (!user.schoolId) return { user, school: null };
 
   const school = await School.findOne({ _id: user.schoolId, status: { $in: OPEN_SCHOOL_STATUSES } });

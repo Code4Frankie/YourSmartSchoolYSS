@@ -11,17 +11,20 @@ const PEOPLE = [
   { name: 'Demo Teacher', email: 'teacher@demo.test', role: 'teacher' },
   { name: 'Demo Parent', email: 'parent@demo.test', role: 'parent' },
 ];
-const CHILDREN = [['Cedric', 'Ahile'], ['Tobi', 'Demo'], ['Maryam', 'Demo']];
+const CHILDREN = [['Fadoon', 'Ahile'], ['Tobi', 'Demo'], ['Maryam', 'Demo']];
 
 /** Gives a demo school from an older version the names used now. */
 async function renameDemo(school) {
   const schoolId = school._id;
   return withAudit({ isTest: true, schoolId }, async (session, audit) => {
-    const { modifiedCount } = await School.updateOne({ _id: schoolId, name: { $ne: SCHOOL } }, { name: SCHOOL }, { session });
-    if (!modifiedCount) return false;
-    for (const { name, email } of PEOPLE) await User.updateOne({ schoolId, email, isTest: true }, { name }, { session });
     const [[firstName, lastName]] = CHILDREN;
-    await Student.updateOne({ schoolId, admissionNo: 'DEMO-001', isTest: true }, { firstName, lastName }, { session });
+    const student = await Student.updateOne(
+      { schoolId, admissionNo: 'DEMO-001', isTest: true, $or: [{ firstName: { $ne: firstName } }, { lastName: { $ne: lastName } }] },
+      { firstName, lastName }, { session },
+    );
+    const { modifiedCount } = await School.updateOne({ _id: schoolId, name: { $ne: SCHOOL } }, { name: SCHOOL }, { session });
+    if (!modifiedCount && !student.modifiedCount) return false;
+    for (const { name, email } of PEOPLE) await User.updateOne({ schoolId, email, isTest: true }, { name }, { session });
     await audit({ action: 'demo.renamed', entity: 'School', entityId: schoolId, changedFields: ['name'] });
     return true;
   });

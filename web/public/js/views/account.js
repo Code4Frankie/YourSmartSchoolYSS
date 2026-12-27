@@ -1,7 +1,7 @@
 import { callPublic, changePassword, signIn, signOut } from '../api.js';
 import { forgetRequest, lastSchool, readRequest, readSession, rememberSchool } from '../session.js';
 import { clearLists, clearWaiting, listWaiting } from '../store.js';
-import { clearUnsaved, confirm, field, form, h, hasUnsaved, heading, say } from '../ui.js';
+import { brandName, clearUnsaved, confirm, field, form, h, hasUnsaved, heading, say } from '../ui.js';
 import { startLoading, stopLoading } from '../loading.js';
 import { isInstalled } from './welcome.js';
 
@@ -25,14 +25,14 @@ export function signInView({ go }) {
   const promise = (text) => h('li', {}, text);
   return h('div', { class: 'sign-in' }, h('div', { class: 'welcome' },
     h('img', { src: '/icons/logo.svg', alt: '', width: '112', height: '112' }),
-    h('p', { class: 'welcome-name' }, 'YourSmartSchool'),
+    h('p', { class: 'welcome-name' }, brandName()),
     h('p', {}, 'One place for the whole school.'),
     h('ul', {},
       promise('Registers, results and report cards'),
       promise('Fees, invoices and receipts'),
       promise('Parents who always know how their child is doing'))),
   h('div', { class: 'narrow' },
-    h('p', { class: 'brand' }, h('img', { src: '/icons/logo.svg', alt: '', width: '96', height: '96' }), 'YourSmartSchool'),
+    h('p', { class: 'brand' }, h('img', { src: '/icons/logo.svg', alt: '', width: '96', height: '96' }), brandName()),
     heading('Sign in'),
     form({
       label: 'Sign in',
@@ -61,7 +61,7 @@ export function signInView({ go }) {
     field('Email', 'email', { type: 'email', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }),
     field('Password', 'password', { type: 'password', autocomplete: 'current-password' }),
     h('div', { class: 'check' }, platform, h('label', { for: 'platform' }, 'I manage the YourSmartSchool platform'))),
-    h('p', { class: 'hint' }, 'Forgotten your password? Ask your school office to reset it.'),
+    h('p', { class: 'hint' }, 'Forgotten your password? Ask your school office to reset it. On the platform team, ask a super admin.'),
     h('p', {}, 'Is your school not here yet? ', h('a', { href: '#/join' }, 'Add your school')),
     !isInstalled() && h('p', {}, h('a', { href: '#/' }, 'What is YourSmartSchool?'))));
 }

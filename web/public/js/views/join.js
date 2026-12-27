@@ -2,7 +2,7 @@ import { callPublic, supportChat } from '../api.js';
 import { icon } from '../icons.js';
 import { startLoading, stopLoading } from '../loading.js';
 import { forgetRequest, readRequest, rememberSchool, saveRequest } from '../session.js';
-import { confirm, field, form, h, heading, say } from '../ui.js';
+import { brandName, confirm, field, form, h, heading, say } from '../ui.js';
 import { isInstalled } from './welcome.js';
 
 const waitFor = async (text, work) => {
@@ -33,7 +33,7 @@ function support(asked) {
 const whatIsOpen = () => callPublic('GET', '/support').catch(() => ({}));
 
 const page = (content, asked = whatIsOpen()) => h('div', { class: 'join' },
-  h('p', { class: 'brand' }, h('a', { href: isInstalled() ? '#/sign-in' : '#/' }, h('img', { src: '/icons/icon.svg', alt: '', width: '44', height: '44' }), 'YourSmartSchool'),
+  h('p', { class: 'brand' }, h('a', { href: isInstalled() ? '#/sign-in' : '#/' }, h('img', { src: '/icons/icon.svg', alt: '', width: '44', height: '44' }), brandName()),
     h('a', { class: 'button', href: '#/sign-in' }, 'Sign in')),
   content, support(asked));
 
@@ -121,7 +121,7 @@ export async function joinView({ refresh }) {
       h('li', {}, h('strong', {}, 'Tell us about your school'), h('span', {}, 'It takes about two minutes.')),
       h('li', {}, h('strong', {}, 'We check it'), h('span', {}, 'This keeps strangers from opening a school in your name.')),
       h('li', {}, h('strong', {}, 'Sign in and set up'), h('span', {}, 'A short list shows you what to do first.'))),
-    h('p', {}, 'YourSmartSchool is free for now.'),
+    h('p', {}, 'YSS is free for now.'),
     panel,
     h('details', {}, h('summary', {}, 'I have a request code'),
       form({

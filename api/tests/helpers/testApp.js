@@ -40,8 +40,8 @@ export async function startTestApp(settings = {}) {
     return res.body.token;
   };
 
-  async function createPlatformAdmin(email = 'platform@yss.test') {
-    await User.create({ schoolId: null, email, role: 'platform_admin', passwordHash: await hashPassword(PASS) });
+  async function createPlatformAdmin(email = 'platform@yss.test', role = 'platform_admin') {
+    await User.create({ schoolId: null, email, role, passwordHash: await hashPassword(PASS) });
     return login(email);
   }
 

@@ -25,9 +25,10 @@ The "Add your school" form already takes real names and phone numbers of adults.
 - [ ] The caller address check (step 5) gives both expected answers. If this is wrong, one school's mistakes can block everyone, or an attacker can avoid the limits.
 - [ ] Atlas lets in only Render's addresses. Your own is removed.
 - [ ] A backup of the live database was restored into an empty one, and the numbers matched. The restored copy is deleted afterwards.
-- [ ] The platform admin's password is long, from a password manager, and used nowhere else. That account can reach every school.
+- [ ] There are two super admins, and everyone else on the team has a smaller role.
+- [ ] Each super admin's and schools admin's password is long, from a password manager, and used nowhere else. Those accounts can reach every school.
 - [ ] Two-step sign-in is on for GitHub, Render, Vercel, Atlas and the email behind them.
-- [ ] Test records are gone: start with a new, empty database, give the database user access to it, and create the platform admin again (DEPLOY.md, step 4).
+- [ ] Test records are gone: start with a new, empty database, give the database user access to it, and create the super admin again (DEPLOY.md, step 4).
 
 **Try it with people**
 - [ ] One school admin, one teacher and one parent did their daily work with invented data, on their own phones and computers. Include an iPhone if parents use them, and a poor connection.
@@ -43,7 +44,7 @@ The "Add your school" form already takes real names and phone numbers of adults.
 ## 3. Can come later
 
 - Forgotten password by email, and alerts by email. Both need a provider that you choose.
-- Two-step sign-in inside the app, first for the platform admin.
+- Two-step sign-in inside the app, first for the super admin.
 - Deleting old records. It may move to part 1, depending on the privacy review.
 - Moving Casmiah's data in. It needs your approval and the privacy review first.
 - More than one API server. The limits on sign-ins are kept in one server's memory.

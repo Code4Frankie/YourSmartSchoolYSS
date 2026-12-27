@@ -1,3 +1,4 @@
+import { ROLE_NAMES } from '../roles.js';
 import { call } from '../api.js';
 import { field, form, h, heading, pager, say, showTime, table, tag, today } from '../ui.js';
 
@@ -10,6 +11,10 @@ const ACTIONS = {
   'auth.password_changed': 'Password changed',
   'auth.password_change_failed': 'Password change failed',
   'auth.renewal_reused': 'Copied sign-in stopped',
+  'team.added': 'Someone added to the platform team',
+  'team.made_super_admin': 'Given the role Super admin',
+  'team.made_schools_admin': 'Given the role Schools admin',
+  'team.made_support': 'Given the role Support',
   'signup.received': 'A school asked to join',
   'signup.approved': 'School let in',
   'signup.declined': 'School\'s request turned down',
@@ -68,29 +73,30 @@ const ACTIONS = {
 const FIELDS = {
   firstName: 'first name', lastName: 'last name', dateOfBirth: 'date of birth', gender: 'gender', classId: 'class',
   guardianName: "guardian's name", guardianPhone: "guardian's phone", status: 'status', classTeacherId: 'class teacher',
-  name: 'name', section: 'section', level: 'level', terms: 'term dates', grading: 'scores and grades', lines: 'fees',
+  name: 'name', role: 'role', section: 'section', level: 'level', terms: 'term dates', grading: 'scores and grades', lines: 'fees',
 };
-const ROLES = { platform_admin: 'Platform admin', school_admin: 'School admin', teacher: 'Teacher', parent: 'Parent' };
 const ALERTS = {
   failed_sign_ins: ['Many failed sign-ins from one place', 'Someone may be guessing passwords.'],
   accounts_locked: ['Several accounts locked', 'Ask whether staff are struggling to sign in. If not, someone may be attacking the school.'],
   admin_locked: ['An admin account was locked', 'Call that person on a number you already have.'],
   admin_password_reset: ["The platform reset an admin's password", 'If your school did not ask for this, contact us straight away.'],
   bulk_export: ['A lot of data was taken out', 'Look in the audit log for who did it, and ask them if you do not know why.'],
+  team_changed: ['The platform team changed', 'Someone was added, suspended, or got another role or a new password. If you did not expect it, look in the audit log and suspend the account under Team.'],
   many_signups: ['Many schools are waiting for an answer', 'Look at Requests. If they are not real, set SIGNUPS_OPEN=false for a while.'],
   session_reused: ['A copied sign-in was stopped', 'Ask the person to change their password and check for a lost device.'],
 };
 
-function details(entry) {
+function details(entry, inSchool) {
   const parts = [];
+  if (entry.entity?.name && entry.entity.id !== entry.actor?.id) parts.push(`About: ${entry.entity.name}`);
   if (entry.changedFields.length > 0) parts.push(`Changed: ${entry.changedFields.map((f) => FIELDS[f] ?? f).join(', ')}`);
   if (['attendance.recorded', 'year.started', 'results.saved'].includes(entry.action)) parts.push(`${entry.count} students`);
   if (['results.locked', 'results.unlocked', 'class.subjects_changed'].includes(entry.action)) parts.push(`${entry.count} subjects`);
   if (entry.action === 'invoices.created') parts.push(`${entry.count} students`);
   if (/(imported|exported)$/.test(entry.action)) parts.push(`${entry.count} rows`);
   if (/passwords_renewed$/.test(entry.action)) parts.push(`${entry.count} people`);
-  if (entry.entity?.type === 'Invoice') parts.push(h('a', { href: `#/invoices/${entry.entity.id}` }, 'Open invoice'));
-  if (entry.entity?.type === 'Student') parts.push(h('a', { href: `#/students/${entry.entity.id}` }, 'Open student'));
+  if (inSchool && entry.entity?.type === 'Invoice') parts.push(h('a', { href: `#/invoices/${entry.entity.id}` }, 'Open invoice'));
+  if (inSchool && entry.entity?.type === 'Student') parts.push(h('a', { href: `#/students/${entry.entity.id}` }, 'Open student'));
   return parts.length > 0 ? parts.flatMap((p, i) => (i ? ['. ', p] : [p])) : '';
 }
 
@@ -109,9 +115,9 @@ export async function auditView({ session, query, go }) {
         field('To', 'to', { type: 'date', value: filters.to, max: today() }))),
     table('Audit log', ['When', 'Who', 'What', 'Details', 'Place code'], result.entries.map((e) => [
       showTime(e.at),
-      e.actor ? `${e.actor.name ?? ROLES[e.actor.role] ?? 'Someone'}${e.actor.name ? ` (${ROLES[e.actor.role]})` : ''}` : 'Not known',
+      e.actor ? `${e.actor.name ?? ROLE_NAMES[e.actor.role] ?? 'Someone'}${e.actor.name ? ` (${ROLE_NAMES[e.actor.role]})` : ''}` : 'Not known',
       ACTIONS[e.action] ?? e.action,
-      details(e),
+      details(e, area === 'school'),
       e.sourceRef ? h('code', {}, e.sourceRef.slice(0, 6)) : '',
     ]), 'Nothing matches.'),
     pager(result, (page) => link({ page })),

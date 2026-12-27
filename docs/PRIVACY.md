@@ -17,6 +17,7 @@
 | Announcements | What the school wrote, and for whom | To keep families and staff informed |
 | Schools asking to join | School name, and the person's name, email, phone number, scrambled password, and a code for the internet address. Removed 30 days after the answer, or after 90 days without one | To check the school and call back |
 | School contact | Name and phone number of the person who asked, once the school is let in | To reach the school |
+| Platform team | Name, email, role, scrambled password, time of last sign-in. All of them, also support, see the contact details of schools and of people asking to join | To run the platform |
 | Staff | Name, email, scrambled password, time of last sign-in | To sign in |
 | Sessions | Which account, start and end times. Removed when they run out | To stay signed in safely |
 | Audit trail | Ids, field names, counts, a code for the caller's address | To show who changed what |

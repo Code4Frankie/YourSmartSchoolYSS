@@ -7,7 +7,10 @@ const STATUSES = [['trial', 'Trial'], ['active', 'Active'], ['suspended', 'Suspe
 const KIND = { trial: 'warn', active: 'good', suspended: 'bad', archived: '' };
 const state = (school) => tag(Object.fromEntries(STATUSES)[school.status], KIND[school.status]);
 
-export async function schoolsView({ query, go }) {
+/** Support may look at everything here, and change nothing. The API makes sure of it. */
+const mayChange = (session) => session.user.role !== 'platform_support';
+
+export async function schoolsView({ query, go, session }) {
   const filters = { search: query.get('search') ?? '', status: query.get('status') ?? '' };
   const result = await call('GET', '/platform/schools', { query: { ...filters, page: Number(query.get('page')) || 1, limit: 25 } });
   const { counts, waiting } = result;
@@ -25,7 +28,7 @@ export async function schoolsView({ query, go }) {
       h('a', { href: `#/schools/${s.id}` }, s.name), s.slug, state(s), showTime(s.createdAt),
     ]), 'No schools match.'),
     pager(result, (page) => link({ page })),
-    h('section', { class: 'panel' },
+    mayChange(session) && h('section', { class: 'panel' },
       h('h2', {}, 'Add a school'),
       form({
         label: 'Add school',
@@ -41,7 +44,7 @@ export async function schoolsView({ query, go }) {
   ];
 }
 
-export async function schoolView({ params: [id], refresh }) {
+export async function schoolView({ params: [id], refresh, session }) {
   const [{ school }, { admins }] = await Promise.all([
     call('GET', `/platform/schools/${id}`), call('GET', `/platform/schools/${id}/admins`),
   ]);
@@ -49,7 +52,7 @@ export async function schoolView({ params: [id], refresh }) {
     heading(school.name),
     h('p', {}, `Short name: ${school.slug} `, state(school)),
     school.contact && h('p', {}, `Contact: ${school.contact.name}, ${school.contact.phone}`),
-    h('section', { class: 'panel' },
+    mayChange(session) && h('section', { class: 'panel' },
       h('h2', {}, 'Status'),
       form({
         label: 'Save status',
@@ -64,16 +67,16 @@ export async function schoolView({ params: [id], refresh }) {
         },
       }, field('Status', 'status', { value: school.status, options: STATUSES }))),
     h('h2', {}, 'Admins'),
-    table('Admins', ['Email', 'Account', 'Last sign-in', 'Actions'], admins.map((a) => [
-      a.email, accountState(a), showTime(a.lastSignInAt), accountActions(a, `/platform/schools/${id}/admins/${a.id}`, refresh),
+    table('Admins', ['Email', 'Account', 'Last sign-in', mayChange(session) && 'Actions'].filter(Boolean), admins.map((a) => [
+      a.email, accountState(a), showTime(a.lastSignInAt), ...(mayChange(session) ? [accountActions(a, `/platform/schools/${id}/admins/${a.id}`, refresh)] : []),
     ])),
   ];
 }
 
 const ANSWERS = [['pending', 'Waiting'], ['approved', 'Let in'], ['declined', 'Turned down']];
 
-/** Schools that asked to join. Nobody gets in before the platform admin says yes. */
-export async function requestsView({ query, go, refresh }) {
+/** Schools that asked to join. Nobody gets in before the platform's team says yes. */
+export async function requestsView({ query, go, refresh, session }) {
   const status = ANSWERS.some(([value]) => value === query.get('status')) ? query.get('status') : 'pending';
   const link = (changes) => `#/requests?${new URLSearchParams({ status, ...changes })}`;
   const result = await call('GET', '/platform/signups', { query: { status, page: Number(query.get('page')) || 1, limit: 20 } });
@@ -91,7 +94,7 @@ export async function requestsView({ query, go, refresh }) {
   };
   return [
     heading('Schools asking to join'),
-    status === 'pending' && result.total > 0 && h('p', {}, 'Before you let a school in, call the number and check it another way too, such as the school’s own sign or website. Anyone can fill in the form.'),
+    status === 'pending' && result.total > 0 && h('p', {}, !mayChange(session) ? 'A schools admin or super admin lets schools in.' : 'Before you let a school in, call the number and check it another way too, such as the school’s own sign or website. Anyone can fill in the form.'),
     field('Show', 'status', { value: status, options: ANSWERS, onchange: (e) => go(link({ status: e.target.value, page: 1 })) }),
     result.requests.length === 0 && h('p', { class: 'empty' }, status === 'pending' ? 'No school is waiting for an answer.' : 'Nothing here. Answered requests are removed after 30 days.'),
     result.requests.map((r) => h('section', { class: 'panel', 'aria-label': r.schoolName },
@@ -99,7 +102,7 @@ export async function requestsView({ query, go, refresh }) {
       r.known && h('p', { class: 'notice' }, 'A school with this name is already here.'),
       r.repeated && h('p', { class: 'notice' }, 'Another request has the same school or email. Call the school on a number you found yourself, and ask which email it used. Let only that one in.'),
       facts(r),
-      status === 'pending' && [
+      status === 'pending' && mayChange(session) && [
         form({
           label: 'Let this school in',
           submit: async ({ slug }) => {

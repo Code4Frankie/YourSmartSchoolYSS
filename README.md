@@ -19,7 +19,7 @@ npm --prefix api ci
 npm --prefix api run demo
 ```
 
-Open the address it prints. It also prints a password for a school admin, a teacher, a parent and the platform admin. The first time, it downloads MongoDB (about 400 MB) unless the tests already did. To see the support buttons too, set `SUPPORT_WHATSAPP` first (DEPLOY.md, step 7). Nothing is kept: stopping it with Ctrl+C throws everything away.
+Open the address it prints. It also prints a password for a school admin, a teacher, a parent and the super admin. The first time, it downloads MongoDB (about 400 MB) unless the tests already did. To see the support buttons too, set `SUPPORT_WHATSAPP` first (DEPLOY.md, step 7). Nothing is kept: stopping it with Ctrl+C throws everything away.
 
 ## Run it on your machine
 
@@ -41,7 +41,7 @@ The last line should answer `{"status":"ok","demoMode":false}`. Then start the w
 node web/dev-server.mjs
 ```
 
-Open http://localhost:3000, tick "I manage the YourSmartSchool platform" and sign in with the platform admin you set above.
+Open http://localhost:3000, tick "I manage the YourSmartSchool platform" and sign in with the super admin you set above.
 
 No Docker? Put a MongoDB Atlas address in `MONGODB_URI`, then:
 
