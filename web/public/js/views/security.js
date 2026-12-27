@@ -10,6 +10,9 @@ const ACTIONS = {
   'auth.password_changed': 'Password changed',
   'auth.password_change_failed': 'Password change failed',
   'auth.renewal_reused': 'Copied sign-in stopped',
+  'signup.received': 'A school asked to join',
+  'signup.approved': 'School let in',
+  'signup.declined': 'School\'s request turned down',
   'user.created': 'Account added',
   'user.password_reset': 'Password reset by an admin',
   'user.suspended': 'Account suspended',
@@ -74,6 +77,7 @@ const ALERTS = {
   admin_locked: ['An admin account was locked', 'Call that person on a number you already have.'],
   admin_password_reset: ["The platform reset an admin's password", 'If your school did not ask for this, contact us straight away.'],
   bulk_export: ['A lot of data was taken out', 'Look in the audit log for who did it, and ask them if you do not know why.'],
+  many_signups: ['Many schools are waiting for an answer', 'Look at Requests. If they are not real, set SIGNUPS_OPEN=false for a while.'],
   session_reused: ['A copied sign-in was stopped', 'Ask the person to change their password and check for a lost device.'],
 };
 

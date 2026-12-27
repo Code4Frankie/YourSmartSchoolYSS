@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.10 (2026-12-27): Schools can join
+
+### Added
+- "Add your school" on the page for visitors. The school sends a form and gets a code. The answer appears on the same page.
+- **Requests** for the platform admin: let a school in with a short name, or turn it down.
+- Five first steps on the home page of a new school's admin, ticked off as they are done.
+- Two WhatsApp support buttons at the end of the form. They need the new setting `SUPPORT_WHATSAPP` (DEPLOY.md, step 7). The numbers are not on the page or in its links.
+- The logo turns while a page loads, and after signing in.
+
+### Changed
+- Demo: Mbawuar Sec. Sch., admin Muemue Vitalis, student Cedric Ahile, and JSS and SS classes. A demo school you already have gets the new names when you run `seed-demo` again.
+- The pictures on the page for visitors show the new names.
+
+### Known
+- A school's contact name and phone number cannot be changed in the app yet.
+- Nobody is told by email. Look at **Requests** yourself.
+- The notice under the form is a draft for a qualified person.
+
+### Checked
+- Independent security review: no way into another school's records, and nothing serious. The points it found were fixed, except one listed under Known. A recheck confirmed most of the fixes and asked for three more small changes. Those were made and tested; the reviewer has not looked at them again.
+- 675 API tests on real MongoDB 8.0 and 55 browser tests in Chrome pass, including an accessibility check of the new screens on a phone and a computer.
+- Not checked: the WhatsApp chats themselves, because WhatsApp cannot be reached from where this was built. Press both buttons once.
+
 ## v1.9 (2026-12-27): A page for visitors
 
 ### Added
@@ -13,9 +36,6 @@
 ### Checked
 - Independent security review: no security problem. It found one sentence on the page that promised too much, and three small points. All were changed and covered by a last run of the page's browser tests; the reviewer has not looked at them again.
 - 626 API tests on real MongoDB 8.0 and 48 browser tests in Chrome pass, including an accessibility check of the new page at three widths.
-
-### Still to add
-- How a new school can reach you. The page has no phone number or email, because none has been given.
 
 ## v1.8.1 (2026-12-27): Safer restore steps
 

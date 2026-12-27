@@ -14,7 +14,7 @@ try {
     console.log(`Demo school created. School: ${result.slug}. Accounts: ${result.accounts.join(', ')}.`);
     console.log(`Password for all of them, shown only this once: ${result.password}`);
   } else {
-    console.log('The demo school already exists. Nothing changed.');
+    console.log(result.renamed ? 'The demo school already exists. It now has its new names.' : 'The demo school already exists. Nothing changed.');
   }
 } catch (err) {
   console.error(err.message);

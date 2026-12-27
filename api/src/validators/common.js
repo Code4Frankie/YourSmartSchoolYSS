@@ -57,5 +57,6 @@ export const newPassword = () => Joi.string().min(10).custom((value, helpers) =>
 /** Typed text without invisible control characters. */
 export const plainText = (max) => Joi.string().trim().max(max).pattern(/^\P{Cc}*$/u);
 export const shortText = (max = 80) => plainText(max).min(1);
+export const phone = () => Joi.string().trim().pattern(/^\+?[0-9][0-9 ()-]{6,19}$/);
 export const slug = () => Joi.string().trim().lowercase().min(2).max(40).pattern(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 export const idParams = Joi.object({ id: id().required() });

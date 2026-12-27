@@ -1,5 +1,6 @@
 export { mongoose, connectDB } from '../config/database.js';
 export { School, OPEN_SCHOOL_STATUSES } from './School.js';
+export { SchoolRequest } from './SchoolRequest.js';
 export { User, ROLES } from './User.js';
 export { Class } from './Class.js';
 export { AcademicYear } from './AcademicYear.js';

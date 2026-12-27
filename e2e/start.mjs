@@ -22,6 +22,8 @@ const env = loadEnv({
   JWT_SECRET: randomBytes(32).toString('hex'),
   CORS_ORIGINS: `http://localhost:${WEB_PORT}`,
   API_RATE_LIMIT_PER_MINUTE: '5000',
+  SIGNUP_LIMIT_PER_HOUR: '100',
+  SUPPORT_WHATSAPP: '2348000000001,2348000000002',
   DEMO_MODE: 'true',
 });
 await connectDB(env.mongoUri);

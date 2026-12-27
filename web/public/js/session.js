@@ -25,6 +25,12 @@ export const clearSession = () => localStorage.removeItem(KEY);
 export const lastSchool = () => localStorage.getItem(SCHOOL_KEY) || '';
 export const rememberSchool = (slug) => localStorage.setItem(SCHOOL_KEY, slug);
 
+/** The code for a request to join sent from this device. */
+const REQUEST_KEY = 'yss.request';
+export const readRequest = () => localStorage.getItem(REQUEST_KEY);
+export const saveRequest = (reference) => localStorage.setItem(REQUEST_KEY, reference);
+export const forgetRequest = () => localStorage.removeItem(REQUEST_KEY);
+
 /** Runs `work` in one tab at a time. */
 export const exclusively = (work) => (navigator.locks ? navigator.locks.request('yss-session', work) : work());
 

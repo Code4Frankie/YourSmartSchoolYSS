@@ -102,3 +102,11 @@ Every new decision is added here with its date and reason.
 - The opening plays once for each visit and can be skipped (my choice). Reason: people who come back should not have to wait.
 - The pictures are real screens of the app with an invented school. No schools, numbers or praise are made up. Reason: visitors should be able to trust the page.
 - Headings on this page use Montserrat, the typeface of the letters in the logo. It is free to use, and its licence is in `web/public/welcome/`.
+
+## 2026-12-27: how schools join, and new demo names
+- You asked for schools to sign up and set themselves up. They send a form, you let them in under Requests, and they are shown five first steps. Your approval in between was our proposal. Reason: otherwise anyone could open a school in another school's name.
+- No email is sent, because no provider is chosen. The school sees its answer on the same page, or with its code on another device. It chooses its own password at the start, so none has to be passed on.
+- A request is removed 30 days after the answer, or after 90 days without one (my choice). The contact's name and phone number stay with a school that joined. Reason: you need to be able to call it.
+- You asked for two WhatsApp support buttons without the numbers showing. The numbers are a setting on the API, and are not in the code, the page or its links. WhatsApp itself shows the number once a chat opens.
+- Demo names from you: Mbawuar Sec. Sch., admin Muemue Vitalis, student Cedric Ahile. The demo classes are now JSS and SS, because it is a secondary school.
+- You asked for the turning logo while pages load and after signing in. It only shows when a page takes longer than a quarter of a second (my choice). Reason: a flash on every click would feel slower.

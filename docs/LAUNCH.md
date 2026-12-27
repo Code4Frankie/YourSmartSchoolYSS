@@ -2,6 +2,8 @@
 
 Until every box in part 1 is ticked, use **test data only**. No real child's name goes in.
 
+The "Add your school" form already takes real names and phone numbers of adults. If you do not want that yet, set `SIGNUPS_OPEN=false` (DEPLOY.md, step 7).
+
 ## 1. Must be done
 
 **Decisions and money (yours)**
@@ -9,10 +11,11 @@ Until every box in part 1 is ticked, use **test data only**. No real child's nam
 - [ ] A database plan that makes its own backups every day.
 - [ ] A Vercel plan that allows business use. The free one is for [personal or non-commercial use](https://vercel.com/terms) only.
 - [ ] Who runs the weekly backup, and where the files and their password are kept (two different places).
-- [ ] The page for visitors says how a new school can reach you, and "free for now" is still true. The text is in `web/public/js/views/welcome.js`.
+- [ ] The support buttons open the right WhatsApp chats, and "free for now" is still true. That text is in `web/public/js/views/welcome.js` and `join.js`.
+- [ ] Somebody looks at **Requests** every day.
 
 **A qualified person**
-- [ ] A Nigerian data protection professional has gone through [PRIVACY.md](PRIVACY.md), including storing data outside Nigeria, how long records are kept, and the agreement with each school.
+- [ ] A Nigerian data protection professional has gone through [PRIVACY.md](PRIVACY.md), including the notice under "Add your school", storing data outside Nigeria, how long records are kept, and the agreement with each school.
 - [ ] The consent wording is final, and its version no longer ends in `draft`. Consent given to a draft may not count.
 - [ ] If the school will use fees: an accountant has checked the invoices, receipts and process.
 

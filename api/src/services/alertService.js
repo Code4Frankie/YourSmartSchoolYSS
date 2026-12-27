@@ -1,5 +1,5 @@
 import { describeError } from '../config/logger.js';
-import { Alert, AuditEntry } from '../models/index.js';
+import { Alert, AuditEntry, SchoolRequest } from '../models/index.js';
 import { notFound } from '../utils/errors.js';
 import { withAudit } from './auditService.js';
 
@@ -7,6 +7,7 @@ const WINDOW_MS = 15 * 60_000;
 const FAILURES_FROM_ONE_ADDRESS = 10;
 const LOCKED_IN_ONE_SCHOOL = 3;
 const ROWS_TAKEN_OUT = 100;
+const SCHOOLS_WAITING = 50;
 const DAY_MS = 24 * 60 * 60_000;
 const WHOLE_LISTS = ['students.exported', 'parents.exported'];
 const FAILURES = ['auth.sign_in_failed', 'auth.account_locked', 'auth.password_change_failed'];
@@ -35,6 +36,14 @@ export async function raiseAlert(log, { kind, key, count = 1, schoolId = null, s
     );
   }
   log.warn({ alert: kind, schoolId: schoolId ?? undefined, sourceRef, count }, 'security alert');
+}
+
+/** Warns the platform admin, once a day, when many schools wait for an answer. */
+export async function checkWaitingSchools(log) {
+  const count = await SchoolRequest.countDocuments({ status: 'pending' });
+  if (count < SCHOOLS_WAITING) return;
+  if (await Alert.exists({ kind: 'many_signups', at: { $gt: new Date(Date.now() - DAY_MS) } })) return;
+  await raiseAlert(log, { kind: 'many_signups', key: 'platform', count });
 }
 
 /** Looks for a burst after each wrong password. */

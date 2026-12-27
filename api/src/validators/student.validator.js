@@ -1,13 +1,13 @@
 import Joi from 'joi';
 import { STUDENT_STATUSES } from '../models/index.js';
-import { id, pastDate, plainText, shortText } from './common.js';
+import { id, pastDate, phone, plainText, shortText } from './common.js';
 
 const details = {
   dateOfBirth: pastDate(),
   gender: Joi.string().valid('male', 'female'),
   classId: id().allow(null),
   guardianName: shortText(120),
-  guardianPhone: Joi.string().trim().pattern(/^\+?[0-9][0-9 ()-]{6,19}$/),
+  guardianPhone: phone(),
 };
 
 export const createStudentBody = Joi.object({

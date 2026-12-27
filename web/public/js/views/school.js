@@ -18,9 +18,33 @@ const statusName = Object.fromEntries(STATUSES);
 const loadClasses = async () => (await call('GET', '/school/classes')).classes;
 const classOptions = (classes, first) => [['', first], ...classes.map((c) => [c.id, c.label])];
 
+/** What a new school does first, in order. It goes away when all five are done. */
+function firstSteps(stats, setup) {
+  const steps = [
+    [setup.year, '#/years', 'Set up your school year', 'Add the year with its three terms, then press Start.'],
+    [stats.teachers > 0, '#/teachers', 'Add your teachers', 'Each one gets a temporary password to hand over.'],
+    [stats.classes > 0, '#/classes', 'Add your classes', 'Then choose the class teacher for each.'],
+    [stats.students > 0, '#/data/students', 'Add your students', 'Bring them in from Excel, or add them one by one under Students.'],
+    [setup.register, '#/attendance', 'Take the first register', 'The class teacher does this on a phone, or you can.'],
+  ];
+  const later = [[setup.subjects, '#/subjects', 'Subjects and results'], [setup.fees, '#/fees', 'Fees'], [setup.parents, '#/data/parents', 'Parents']];
+  const done = steps.filter(([isDone]) => isDone).length;
+  if (done === steps.length) return null;
+  const next = steps.find(([isDone]) => !isDone);
+  return h('section', { class: 'panel guide', 'aria-labelledby': 'guide-title' },
+    h('h2', { id: 'guide-title' }, 'First steps for your school'),
+    bar(done, steps.length, `${done} of ${steps.length} done`),
+    h('ol', {}, steps.map((step) => {
+      const [isDone, href, title, text] = step;
+      return h('li', { class: isDone ? 'done' : step === next && 'next' },
+        h('div', {}, h('a', { href }, title), isDone ? tag('Done', 'good') : h('span', {}, text)));
+    })),
+    h('p', { class: 'hint' }, 'When you are ready: ', later.map(([isDone, href, text], i) => [i > 0 && ', ', h('a', { href }, text), isDone && ' (done)']), '.'));
+}
+
 export async function homeView({ session }) {
   if (session.user.role === 'teacher') return (await import('./attendance.js')).classesForAttendance({ session });
-  const [{ stats, today: day, classes, fees }, { total: open }, { announcements }] = await Promise.all([
+  const [{ stats, setup, today: day, classes, fees }, { total: open }, { announcements }] = await Promise.all([
     call('GET', '/school/dashboard'), call('GET', '/school/alerts', { query: { status: 'open', limit: 1 } }),
     call('GET', '/school/announcements', { query: { limit: 3 } }),
   ]);
@@ -28,11 +52,13 @@ export async function homeView({ session }) {
   const taken = classes.filter((c) => c.marked > 0);
   const add = (list, name) => list.reduce((sum, c) => sum + c[name], 0);
   const isSchoolDay = day.state === 'open' && stats.students > 0;
+  const guide = firstSteps(stats, setup);
   return [
     h('div', { class: 'hero' },
       heading(session.user.name ? `Welcome, ${session.user.name}` : 'Welcome'),
       h('p', {}, `${showDate(today())}. ${day.year ? `${day.term ? `${termName(day.term)}, ` : 'Not in term. '}${day.year}` : ''}`)),
-    !day.year && stats.classes > 0 && h('p', { class: 'notice' }, h('a', { href: '#/years' }, 'Set up your school year and its terms')),
+    guide,
+    !day.year && !guide && h('p', { class: 'notice' }, h('a', { href: '#/years' }, 'Set up your school year and its terms')),
     open > 0 && h('p', { class: 'notice bad' }, h('a', { href: '#/alerts' }, open === 1 ? 'There is 1 security alert to look at' : `There are ${open} security alerts to look at`)),
     h('ul', { class: 'cards numbers' },
       number(stats.students, 'active students', '#/students', 'students'),
@@ -66,13 +92,6 @@ export async function homeView({ session }) {
         h('section', { class: 'panel' },
           h('h2', {}, 'Latest announcements'),
           newsLines(announcements)))),
-    stats.classes === 0 && h('section', {},
-      h('h2', {}, 'Getting started'),
-      h('ol', {},
-        h('li', {}, h('a', { href: '#/teachers' }, 'Add your teachers')),
-        h('li', {}, h('a', { href: '#/classes' }, 'Add your classes and choose class teachers')),
-        h('li', {}, h('a', { href: '#/students' }, 'Add your students')),
-        h('li', {}, h('a', { href: '#/years' }, 'Set up your school year')))),
   ];
 }
 

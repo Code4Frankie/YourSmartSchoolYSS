@@ -17,3 +17,6 @@ export const apiLimiter = (env) => rateLimit({ ...shared, windowMs: 60_000, limi
 export const loginLimiter = (env) => rateLimit({
   ...shared, windowMs: 15 * 60_000, limit: env.loginRateLimit, skipSuccessfulRequests: true,
 });
+
+/** A ceiling on schools asking to join from one address. */
+export const signupLimiter = (env) => rateLimit({ ...shared, windowMs: 60 * 60_000, limit: env.signupLimit });

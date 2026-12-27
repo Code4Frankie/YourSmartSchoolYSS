@@ -44,7 +44,8 @@ export const platformRoutes = [
     validate: { params: idParams },
     async handler(req, res) {
       const school = await platformService.getSchool(req.valid.params.id);
-      res.json({ school: platformService.schoolSummary(school) });
+      const { name, phone } = school.contact ?? {};
+      res.json({ school: { ...platformService.schoolSummary(school), contact: school.contact ? { name, phone } : null } });
     },
   },
   {

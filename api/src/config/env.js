@@ -39,6 +39,10 @@ export function loadEnv(source = process.env) {
     trustProxyHops: positiveInt(source, 'TRUST_PROXY_HOPS', 0, problems),
     apiRateLimit: positiveInt(source, 'API_RATE_LIMIT_PER_MINUTE', 600, problems),
     loginRateLimit: positiveInt(source, 'LOGIN_FAILURE_LIMIT', 30, problems),
+    signupsOpen: source.SIGNUPS_OPEN === undefined || source.SIGNUPS_OPEN === '' || flag(source.SIGNUPS_OPEN),
+    signupLimit: positiveInt(source, 'SIGNUP_LIMIT_PER_HOUR', 10, problems),
+    // WhatsApp numbers for support, such as 2348012345678. Never sent to the web app.
+    supportChats: (source.SUPPORT_WHATSAPP || '').split(',').map((s) => s.trim()).filter(Boolean),
     demoMode: flag(source.DEMO_MODE),
     logLevel: source.LOG_LEVEL || (nodeEnv === 'test' ? 'silent' : 'info'),
   };
@@ -53,6 +57,10 @@ export function loadEnv(source = process.env) {
   if (env.sessionHours < 1 || env.sessionHours > 168) problems.push('SESSION_HOURS must be between 1 and 168.');
   if (env.apiRateLimit < 1) problems.push('API_RATE_LIMIT_PER_MINUTE must be at least 1.');
   if (env.loginRateLimit < 1) problems.push('LOGIN_FAILURE_LIMIT must be at least 1.');
+  if (env.signupLimit < 1) problems.push('SIGNUP_LIMIT_PER_HOUR must be at least 1. To stop new schools, set SIGNUPS_OPEN=false.');
+  if (env.supportChats.length > 4 || env.supportChats.some((n) => !/^[1-9]\d{9,14}$/.test(n))) {
+    problems.push('SUPPORT_WHATSAPP must be up to four numbers with the country code and no + or spaces, separated by commas.');
+  }
   if (env.corsOrigins.includes('*')) problems.push('CORS_ORIGINS must list exact addresses, not *.');
 
   if (isProduction) {
@@ -68,6 +76,7 @@ export function loadEnv(source = process.env) {
     }
     if (env.apiRateLimit > 10_000) problems.push('API_RATE_LIMIT_PER_MINUTE is too high to protect anything.');
     if (env.loginRateLimit > 500) problems.push('LOGIN_FAILURE_LIMIT is too high to protect anything.');
+    if (env.signupLimit > 100) problems.push('SIGNUP_LIMIT_PER_HOUR is too high to protect anything.');
     if (env.logLevel === 'silent') problems.push('LOG_LEVEL must not be silent.');
     if (env.demoMode && !flag(source.ALLOW_DEMO_IN_PRODUCTION)) {
       problems.push('DEMO_MODE is on in production. Turn it off, or set ALLOW_DEMO_IN_PRODUCTION=true on a demo server.');

@@ -13,6 +13,13 @@ const EXPECTED = {
   'POST /auth/logout': ['platform_admin', 'school_admin', 'teacher', 'parent'],
   'GET /auth/me': ['platform_admin', 'school_admin', 'teacher', 'parent'],
   'POST /auth/password': ['platform_admin', 'school_admin', 'teacher', 'parent'],
+  'POST /signups': 'public',
+  'POST /signups/status': 'public',
+  'GET /support': 'public without a form',
+  'GET /support/:number/chat': 'public',
+  'GET /platform/signups': ['platform_admin'],
+  'POST /platform/signups/:id/approve': ['platform_admin'],
+  'POST /platform/signups/:id/decline': ['platform_admin'],
   'POST /platform/schools': ['platform_admin'],
   'GET /platform/schools': ['platform_admin'],
   'GET /platform/schools/:id': ['platform_admin'],
@@ -120,6 +127,8 @@ test.each(cases)('%s as %s', async (route, role) => {
   });
   if (EXPECTED[route] === 'public') {
     expect(res.status).toBe(400); // reached the form check with an empty form
+  } else if (EXPECTED[route] === 'public without a form') {
+    expect(res.status).toBe(200);
   } else if (role === 'anonymous') {
     expect(res.status).toBe(401);
   } else if (EXPECTED[route].includes(role)) {

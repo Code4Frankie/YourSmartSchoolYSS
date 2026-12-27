@@ -30,6 +30,7 @@ try {
   const env = loadEnv({
     NODE_ENV: 'development', DEMO_MODE: 'true', LOG_LEVEL: 'error', MONGODB_URI: replset.getUri('yss-demo'),
     JWT_SECRET: randomBytes(32).toString('hex'), CORS_ORIGINS: web,
+    SUPPORT_WHATSAPP: process.env.SUPPORT_WHATSAPP,
   });
   await connectDB(env.mongoUri);
   await runMigrations();

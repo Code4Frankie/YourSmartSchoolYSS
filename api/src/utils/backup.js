@@ -26,6 +26,9 @@ const keyFrom = (password, salt) => {
   return scryptSync(password, salt, 32, { N: 2 ** 15, maxmem: 64 * 1024 * 1024 });
 };
 
+// Requests to join remove themselves when their time is up, even during a restore.
+const REQUESTS = 'schoolrequests';
+
 const collectionsOf = async (db) => (await db.listCollections({ type: 'collection' }).toArray())
   .map((c) => c.name).filter((name) => !name.startsWith('system.') && !LEFT_OUT.includes(name)).sort();
 
@@ -39,7 +42,7 @@ export async function saveBackup(connection, file, password) {
     for (const name of await collectionsOf(connection.db)) {
       counts[name] = 0;
       yield `${JSON.stringify({ collection: name })}\n`;
-      for await (const record of connection.db.collection(name).find({}, { session }).sort({ _id: 1 })) {
+      for await (const record of connection.db.collection(name).find(name === REQUESTS ? { expiresAt: { $gt: new Date() } } : {}, { session }).sort({ _id: 1 })) {
         counts[name] += 1;
         yield `${EJSON.stringify(record, { relaxed: false })}\n`;
       }
@@ -128,7 +131,8 @@ export async function restoreBackup(connection, file, password) {
   }
   await flush();
   for (const [collection, count] of Object.entries(expected)) {
-    if (await connection.db.collection(collection).countDocuments() !== count) throw new Error(`Some records of ${collection} are missing. Do not use this database.`);
+    const found = await connection.db.collection(collection).countDocuments();
+    if (found !== count && !(collection === REQUESTS && found < count)) throw new Error(`Some records of ${collection} are missing. Do not use this database.`);
   }
   return counts;
 }

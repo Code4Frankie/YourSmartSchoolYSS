@@ -1,4 +1,4 @@
-import { Attendance, Class, Invoice, Student, User } from '../models/index.js';
+import { AcademicYear, Attendance, Class, FeePlan, Invoice, ParentLink, Student, Teaching, User } from '../models/index.js';
 import { schoolToday } from '../utils/dates.js';
 import { currentTerm, describeDay } from './yearService.js';
 
@@ -6,7 +6,7 @@ import { currentTerm, describeDay } from './yearService.js';
 export async function getDashboard(school) {
   const schoolId = school._id;
   const date = schoolToday();
-  const [inClasses, teachers, classes, today, marks, term] = await Promise.all([
+  const [inClasses, teachers, classes, today, marks, term, ...begun] = await Promise.all([
     Student.aggregate([{ $match: { schoolId, status: 'active' } }, { $group: { _id: '$classId', count: { $sum: 1 } } }]),
     User.countDocuments({ schoolId, role: 'teacher', status: 'active' }),
     Class.find({ schoolId }).sort({ name: 1, section: 1 }),
@@ -15,6 +15,9 @@ export async function getDashboard(school) {
       { $match: { schoolId, date } }, { $group: { _id: { cls: '$classId', status: '$status' }, count: { $sum: 1 } } },
     ]),
     currentTerm(schoolId),
+    // What a new school has set up so far, for its first steps.
+    AcademicYear.exists({ schoolId, status: { $ne: 'planned' } }), Attendance.exists({ schoolId }), Teaching.exists({ schoolId }),
+    FeePlan.exists({ schoolId }), ParentLink.exists({ schoolId }),
   ]);
   const sum = (list) => list.reduce((total, x) => total + x.count, 0);
   const isHere = (m) => ['present', 'late'].includes(m._id.status);
@@ -25,6 +28,7 @@ export async function getDashboard(school) {
   return {
     school: { id: String(schoolId), name: school.name, slug: school.slug, status: school.status },
     stats: { students: sum(inClasses), teachers, classes: classes.length },
+    setup: Object.fromEntries(['year', 'register', 'subjects', 'fees', 'parents'].map((name, i) => [name, Boolean(begun[i])])),
     today,
     classes: classes.map((cls) => {
       const own = marks.filter((m) => String(m._id.cls) === cls.id);

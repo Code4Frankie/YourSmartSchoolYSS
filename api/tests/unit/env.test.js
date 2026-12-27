@@ -39,6 +39,17 @@ test.each([
   expect(() => loadEnv({ ...good, ...change })).toThrow(problem);
 });
 
+test('new schools can ask to join unless that is turned off', () => {
+  expect(loadEnv(good).signupsOpen).toBe(true);
+  expect(loadEnv({ ...good, SIGNUPS_OPEN: 'false' }).signupsOpen).toBe(false);
+});
+
+test('support numbers need the country code', () => {
+  expect(loadEnv(good).supportChats).toEqual([]);
+  expect(loadEnv({ ...good, SUPPORT_WHATSAPP: '2348000000001,2348000000002' }).supportChats).toHaveLength(2);
+  expect(() => loadEnv({ ...good, SUPPORT_WHATSAPP: '08000000001' })).toThrow(/SUPPORT_WHATSAPP/);
+});
+
 test('allows demo mode in production only with the explicit flag', () => {
   expect(loadEnv({ ...good, DEMO_MODE: 'true', ALLOW_DEMO_IN_PRODUCTION: 'true' }).demoMode).toBe(true);
 });

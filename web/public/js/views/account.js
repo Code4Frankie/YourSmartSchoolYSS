@@ -1,8 +1,20 @@
-import { changePassword, signIn, signOut } from '../api.js';
-import { lastSchool, readSession, rememberSchool } from '../session.js';
+import { callPublic, changePassword, signIn, signOut } from '../api.js';
+import { forgetRequest, lastSchool, readRequest, readSession, rememberSchool } from '../session.js';
 import { clearLists, clearWaiting, listWaiting } from '../store.js';
 import { clearUnsaved, confirm, field, form, h, hasUnsaved, heading, say } from '../ui.js';
+import { startLoading, stopLoading } from '../loading.js';
 import { isInstalled } from './welcome.js';
+
+/** Forgets the code of a school's request once that school signs in here: the next person may be someone else. */
+async function forgetAnswered(slug) {
+  const reference = readRequest();
+  if (!reference) return;
+  try {
+    if ((await callPublic('POST', '/signups/status', { body: { reference } })).slug === slug) forgetRequest();
+  } catch (err) {
+    if (err.status === 404) forgetRequest(); // it ran out
+  }
+}
 
 export function signInView({ go }) {
   const platform = h('input', { type: 'checkbox', id: 'platform', onchange: () => { school.hidden = platform.checked; } });
@@ -30,8 +42,18 @@ export function signInView({ go }) {
         if (!platform.checked && !slug) throw new Error('Please enter your school short name.');
         if (!email.trim() || !password) throw new Error('Please enter your email and password.');
         await clearLists();
-        await signIn({ email: email.trim(), password, schoolSlug: slug });
-        if (slug) rememberSchool(slug);
+        startLoading('Signing you in…', { after: 300 }); // a server that was asleep can take a minute
+        try {
+          await signIn({ email: email.trim(), password, schoolSlug: slug });
+        } catch (err) {
+          stopLoading();
+          throw err;
+        }
+        if (slug) {
+          rememberSchool(slug);
+          forgetAnswered(slug);
+        }
+        startLoading(slug ? 'Welcome. Opening your school…' : 'Welcome. Opening your schools…', { atLeast: 1200 });
         go('#/');
       },
     },
@@ -40,6 +62,7 @@ export function signInView({ go }) {
     field('Password', 'password', { type: 'password', autocomplete: 'current-password' }),
     h('div', { class: 'check' }, platform, h('label', { for: 'platform' }, 'I manage the YourSmartSchool platform'))),
     h('p', { class: 'hint' }, 'Forgotten your password? Ask your school office to reset it.'),
+    h('p', {}, 'Is your school not here yet? ', h('a', { href: '#/join' }, 'Add your school')),
     !isInstalled() && h('p', {}, h('a', { href: '#/' }, 'What is YourSmartSchool?'))));
 }
 

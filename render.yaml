@@ -25,5 +25,8 @@ services:
       # Check this after the first deploy: see "Check the caller address" in DEPLOY.md.
       - key: TRUST_PROXY_HOPS
         value: "3"
+      # Optional: the WhatsApp numbers behind the support buttons (DEPLOY.md, step 7).
+      - key: SUPPORT_WHATSAPP
+        sync: false
       - key: DEMO_MODE
         value: "false"

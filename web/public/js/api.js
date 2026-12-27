@@ -52,6 +52,12 @@ async function send(method, path, { body, query, token, school } = {}) {
   return data;
 }
 
+/** The address of a support chat. The API sends the person on to WhatsApp. */
+export const supportChat = (number) => `${API}/support/${number}/chat`;
+
+/** For the few requests anyone may make, without signing in. */
+export const callPublic = (method, path, { body } = {}) => send(method, path, { body });
+
 /** Saves the answer from signing in, renewing or changing a password. */
 function keep(answer, known) {
   access = { token: answer.token, goodUntil: Date.now() + (answer.expiresInMinutes - 1) * 60_000, userId: (answer.user ?? known.user).id };

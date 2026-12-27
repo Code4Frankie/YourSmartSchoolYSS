@@ -15,6 +15,8 @@
 | Consent | Given or withdrawn, when, by whom, online or on paper, and which wording | To prove what was agreed |
 | Fees | What each student was billed, discounts, payments with amount, day and method, and who recorded them. Never card or account numbers | To collect school fees |
 | Announcements | What the school wrote, and for whom | To keep families and staff informed |
+| Schools asking to join | School name, and the person's name, email, phone number, scrambled password, and a code for the internet address. Removed 30 days after the answer, or after 90 days without one | To check the school and call back |
+| School contact | Name and phone number of the person who asked, once the school is let in | To reach the school |
 | Staff | Name, email, scrambled password, time of last sign-in | To sign in |
 | Sessions | Which account, start and end times. Removed when they run out | To stay signed in safely |
 | Audit trail | Ids, field names, counts, a code for the caller's address | To show who changed what |
@@ -28,13 +30,18 @@
 | Class lists with student names and admission numbers, for classes opened in Attendance | To take a register without a connection | At sign-out, or when the app is next opened after the session ends (12 hours at most) |
 | Registers not yet sent: ids, marks and notes, without names | So that no attendance is lost | When sent, or at sign-out after a warning |
 | The person's name, email, school and a sign-in key | To stay signed in | At sign-out |
+| A code for a school's request to join | To show the answer | When the person signs in to that school, starts again, or clears the browser |
 | Files a school admin downloads: lists of students, parents, staff, results or fees, and temporary passwords | The admin asked for them | Only when the admin deletes them. The app says so |
 
-The person looking after the platform may also keep **backup files**. They hold everything above except sessions, are locked with a password, and must be kept off shared computers.
+The person looking after the platform may also keep **backup files**. They hold everything above except sessions, may keep a request to join for longer than its 30 or 90 days, are locked with a password, and must be kept off shared computers.
 
 Files on phones and computers are not scrambled beyond the phone's own protection, so staff phones should have a screen lock.
 
+The support buttons open WhatsApp, which is run by another company and handles the chat under its own terms.
+
 ## Points to settle
+
+The notice under the "Add your school" form (`web/public/js/views/join.js`) is also a **draft** to check, with the 30 and 90 days, and keeping the contact of a school that joined.
 
 From a [summary of the Nigeria Data Protection Act 2023](https://fpf.org/blog/nigerias-new-data-protection-act-explained/), which should be checked against the Act and current guidance:
 

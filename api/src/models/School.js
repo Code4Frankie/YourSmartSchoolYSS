@@ -27,6 +27,8 @@ const schoolSchema = new mongoose.Schema({
     }, { _id: false }),
     default: undefined,
   },
+  // Whom the platform calls, for example before resetting an admin's password.
+  contact: { type: new mongoose.Schema({ name: String, phone: String }, { _id: false }), default: undefined },
   plan: { type: String, default: 'free' },
 }, { timestamps: true });
 

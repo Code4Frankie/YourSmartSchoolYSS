@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Attendance, Class, Invoice, ParentLink, School, Student, User } from '../models/index.js';
+import { Attendance, Class, Invoice, ParentLink, School, SchoolRequest, Student, User } from '../models/index.js';
 import { schoolToday } from '../utils/dates.js';
 import { postAnnouncement } from './announcementService.js';
 import { createClass } from './classService.js';
@@ -9,6 +9,7 @@ import { setLocked, setRemark } from './reportService.js';
 import { saveSheet } from './resultService.js';
 import { createSubject, setClassSubjects } from './subjectService.js';
 import { createYear, startYear } from './yearService.js';
+import { hashReference, PENDING_DAYS } from './signupService.js';
 
 /**
  * Makes the demo school look like one in the middle of a term. Every name is
@@ -17,8 +18,8 @@ import { createYear, startYear } from './yearService.js';
 const FIRST = ['Amina', 'Chidi', 'Tunde', 'Ngozi', 'Bala', 'Ifeoma', 'Sade', 'Emeka', 'Halima', 'Kunle', 'Zainab', 'Uche', 'Femi', 'Hauwa', 'Obinna', 'Yetunde'];
 const LAST = ['Musa', 'Okafor', 'Adeyemi', 'Bello', 'Eze', 'Ibrahim', 'Balogun', 'Nwosu', 'Danjuma', 'Ojo', 'Abubakar'];
 const TEACHERS = ['Grace Danladi', 'Samuel Ogunleye', 'Blessing Nnamdi', 'Yusuf Garba', 'Funmi Alabi'];
-const CLASSES = [['Nursery 2', 'nursery'], ['Primary 1', 'primary'], ['Primary 6', 'primary'], ['JSS 1', 'jss', 'A'], ['JSS 1', 'jss', 'B'], ['SS 2', 'ss']];
-const SUBJECTS = ['English Language', 'Mathematics', 'Basic Science', 'Social Studies', 'Civic Education'];
+const CLASSES = [['JSS 1', 'jss', 'A'], ['JSS 1', 'jss', 'B'], ['JSS 3', 'jss'], ['SS 1', 'ss'], ['SS 2', 'ss'], ['SS 3', 'ss']];
+const SUBJECTS = ['English Language', 'Mathematics', 'Agricultural Science', 'Computer Studies', 'Civic Education'];
 const IN_A_CLASS = 14;
 
 const DAY_MS = 86_400_000;
@@ -118,4 +119,8 @@ export async function fillDemo({ schoolId, admin, teacher, parent, passwordHash 
 
   await School.insertMany([['Demo Hill College', 'demo-hill', 'active'], ['Demo Model School', 'demo-model', 'trial'], ['Demo Lake Academy', 'demo-lake', 'suspended']]
     .map(([name, slug, status]) => ({ name, slug, status, isTest })));
+  await SchoolRequest.create({
+    schoolName: 'Demo River Academy', contactName: 'Demo Applicant', email: 'join@demo.test', phone: '08000000000',
+    passwordHash, referenceHash: hashReference(randomUUID()), expiresAt: new Date(Date.now() + PENDING_DAYS * DAY_MS), isTest,
+  });
 }

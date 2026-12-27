@@ -90,6 +90,97 @@ paths:
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/Problem' }
+  /signups:
+    post:
+      summary: Ask to bring a school in
+      description: Anyone may ask. The answer is the same whether or not the school or email is known. The reference is shown once. Ten requests an hour from one address. The request removes itself after 90 days without an answer, or 30 days after one.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [schoolName, contactName, email, phone, password, key]
+              properties:
+                schoolName: { type: string, minLength: 2, maxLength: 120 }
+                contactName: { type: string, minLength: 2, maxLength: 80 }
+                email: { type: string, format: email }
+                phone: { type: string }
+                password: { type: string, minLength: 10, maxLength: 72, description: 'Becomes the password of the first admin if the school is let in' }
+                key: { type: string, format: uuid, description: 'Random, one for each request. Sending the same one again gives the same reference' }
+      responses:
+        '201': { description: 'reference, to ask for the answer with' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /signups/status:
+    post:
+      summary: See the answer to a request
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [reference], properties: { reference: { type: string } } }
+      responses:
+        '200': { description: 'status (pending, approved or declined), schoolName, and slug once approved' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /support:
+    get:
+      summary: What a new school can use
+      security: []
+      responses:
+        '200': { description: 'chats, how many there are, and joining, whether new schools may ask to join' }
+  /support/{number}/chat:
+    get:
+      summary: Go to a support chat on WhatsApp
+      security: []
+      parameters:
+        - { name: number, in: path, required: true, schema: { type: integer, minimum: 1, maximum: 4 } }
+      responses:
+        '302': { description: 'On to WhatsApp, with a first message ready. The address holds the phone number' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /platform/signups:
+    get:
+      summary: List schools that asked to join, oldest first
+      x-roles: [platform_admin]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, declined], default: pending } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: 'requests with a suggested short name, known (a school with that name is here) and repeated (another request looks the same), total, page and limit' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /platform/signups/{id}/approve:
+    post:
+      summary: Let a school in
+      description: Creates the school on trial, and its first admin with the password they chose.
+      x-roles: [platform_admin]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [slug], properties: { slug: { type: string, minLength: 2, maxLength: 40, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' } } }
+      responses:
+        '201': { description: School }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /platform/signups/{id}/decline:
+    post:
+      summary: Turn a school's request down
+      x-roles: [platform_admin]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204': { description: Declined }
+        '404': { $ref: '#/components/responses/Problem' }
   /platform/schools:
     post:
       summary: Create a school and its first admin

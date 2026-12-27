@@ -19,6 +19,9 @@ The phase order is the one approved on 2026-12-27. Items marked (Casmiah) copy s
 - Screens made for a computer, for every role (v1.7).
 - Backup and restore, speed and accessibility checks, and a launch checklist (v1.8).
 - A page for visitors, with the logo turning as a welcome (v1.9).
+- Schools ask to join, the platform admin lets them in, and the new school is shown its first steps (v1.10).
+- WhatsApp support buttons, without showing the numbers (v1.10).
+- The logo turns while a page loads and after signing in (v1.10).
 
 ## Proposed order
 0. Foundations and repair: done in v1.0

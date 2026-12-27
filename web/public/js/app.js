@@ -1,5 +1,6 @@
 import { ApiError, OfflineError, onSignedOut } from './api.js';
 import { icon } from './icons.js';
+import { shownLongEnough, startLoading, stopLoading } from './loading.js';
 import { onWaitingChange, sendWaiting } from './registers.js';
 import { clearSession, hasExpiredSession, onOtherTab, readSession } from './session.js';
 import { clearLists, listWaiting } from './store.js';
@@ -10,8 +11,9 @@ import { classesForAttendance, registerView } from './views/attendance.js';
 import { dataView, importView } from './views/data.js';
 import { childReportView, childView, parentHome } from './views/family.js';
 import { classFeesView, feesView, invoicesView, invoiceView, receiptView } from './views/fees.js';
+import { joinView } from './views/join.js';
 import { parentsView } from './views/parents.js';
-import { schoolsView, schoolView } from './views/platform.js';
+import { requestsView, schoolsView, schoolView } from './views/platform.js';
 import { reportsView, resultsView, sheetView } from './views/results.js';
 import { classesView, classView, homeView, studentsView, studentView, teachersView } from './views/school.js';
 import { alertsView, auditView } from './views/security.js';
@@ -59,6 +61,7 @@ const ROUTES = [
   [/^\/attendance\/([0-9a-f]{24})\/(\d{4}-\d{2}-\d{2})$/, registerView, STAFF],
   [/^\/schools$/, schoolsView, PLATFORM],
   [/^\/schools\/([0-9a-f]{24})$/, schoolView, PLATFORM],
+  [/^\/requests$/, requestsView, PLATFORM],
   [/^\/audit$/, auditView, [...ADMIN, ...PLATFORM]],
   [/^\/alerts$/, alertsView, [...ADMIN, ...PLATFORM]],
   [/^\/account$/, accountView, ANYONE],
@@ -82,7 +85,7 @@ const MENU = {
     ['#/parents', 'Parents', 'parents'], NEWS, ['#/years', 'School year', 'years'], ['#/data', 'Import and export', 'data'],
     ['#/alerts', 'Security alerts', 'alerts'], AUDIT, ACCOUNT],
   teacher: [['#/', 'Attendance', 'attendance'], ['#/results', 'Results', 'results'], NEWS, ACCOUNT],
-  platform_admin: [['#/', 'Schools', 'schools'], ['#/alerts', 'Alerts', 'alerts'], AUDIT, ACCOUNT],
+  platform_admin: [['#/', 'Schools', 'schools'], ['#/requests', 'Requests', 'join'], ['#/alerts', 'Alerts', 'alerts'], AUDIT, ACCOUNT],
   parent: [HOME_LINK, NEWS, ACCOUNT],
 };
 const SIDE = {
@@ -153,6 +156,7 @@ async function show({ keepPlace = false } = {}) {
   const context = { session, query: new URLSearchParams(search), params: [], go, refresh: () => show({ keepPlace: true }) };
 
   let view = path === '/' && !isInstalled() ? welcomeView : signInView;
+  if (!session && path === '/join') view = joinView;
   if (session?.user.mustChangePassword) view = passwordView;
   else if (session) {
     view = path === '/' ? HOME[session.user.role] : null;
@@ -166,10 +170,14 @@ async function show({ keepPlace = false } = {}) {
   }
 
   let content;
+  if (!keepPlace) startLoading('Loading…', { after: 250 });
   try {
     content = view ? await view(context) : [heading('Page not found'), h('p', {}, h('a', { href: '#/' }, 'Go to the first page'))];
   } catch (err) {
-    if (err.errorCode === 'SIGN_IN_REQUIRED') return; // the sign-in page is on its way
+    if (err.errorCode === 'SIGN_IN_REQUIRED') { // the sign-in page is on its way
+      if (turn === shown) stopLoading();
+      return;
+    }
     if (err.errorCode === 'PASSWORD_CHANGE_REQUIRED') {
       content = [passwordView({ ...context, session: { ...session, user: { ...session.user, mustChangePassword: true } } })];
     } else {
@@ -179,7 +187,9 @@ async function show({ keepPlace = false } = {}) {
         h('button', { type: 'button', onclick: () => show() }, 'Try again')];
     }
   }
+  if (turn === shown) await shownLongEnough();
   if (turn !== shown) return; // the person has already moved on
+  stopLoading();
 
   clearUnsaved();
   const main = h('main', { id: 'main', tabindex: '-1' }, content);

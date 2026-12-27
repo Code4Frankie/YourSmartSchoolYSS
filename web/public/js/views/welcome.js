@@ -6,7 +6,8 @@ export const isInstalled = () => window.matchMedia('(display-mode: standalone)')
 const NAME = 'YourSmartSchool';
 const picture = (name, width, height, alt, kind) => h('div', { class: kind },
   h('img', { src: `/welcome/${name}.webp`, width: String(width), height: String(height), alt }));
-const signIn = (text = 'Sign in', kind = 'gold') => h('a', { class: `button ${kind}`, href: '#/sign-in' }, text);
+const signIn = (text, kind) => h('a', { class: `button ${kind}`, href: '#/sign-in' }, text);
+const join = (kind) => h('a', { class: `button ${kind}`, href: '#/join' }, 'Add your school');
 
 /** The page a visitor sees first. It promises only what the app does today. */
 export function welcomeView() {
@@ -40,6 +41,11 @@ export function welcomeView() {
     ['People see only their part', 'Teachers see their classes. Parents see their own children.'],
     ['Changes leave a trace', 'The school can look up who saved scores or recorded a payment, and when.'],
   ];
+  const start = [
+    ['Send the form', 'Your school’s name, your own name, phone and email, and a password you choose.'],
+    ['We check and call', 'We look at every school ourselves, so nobody can open one in your name.'],
+    ['Sign in and set up', 'Five first steps take you from the school year to the first register.'],
+  ];
   const list = (items) => h('ul', {}, items.map(([title, text]) => h('li', {}, h('h3', {}, title), h('p', {}, text))));
 
   return h('div', { class: 'landing' },
@@ -52,7 +58,7 @@ export function welcomeView() {
           h('h1', { tabindex: '-1' }, 'Run your whole school from one place'),
           h('p', {}, 'Registers, results, fees and news for parents, together in one simple app for nursery, primary and secondary schools in Nigeria.'),
           h('p', { class: 'free' }, 'Free for now'),
-          h('div', { class: 'actions' }, signIn(),
+          h('div', { class: 'actions' }, join('gold'),
             h('button', { type: 'button', class: 'clear', onclick: () => { more.scrollIntoView(); more.focus({ preventScroll: true }); } }, 'See what it does'))),
         h('div', { class: 'screens' },
           picture('admin', 1440, 900, 'The school office’s first page on a computer, with today’s attendance and the term’s fees.', 'window'),
@@ -60,11 +66,13 @@ export function welcomeView() {
     more,
     h('section', { class: 'also', 'aria-labelledby': 'also-title' }, h('h2', { id: 'also-title' }, 'And the rest of the office work'), list(also)),
     h('section', { class: 'safe', 'aria-labelledby': 'safe-title' }, h('h2', { id: 'safe-title' }, 'Children’s records, kept with care'), list(safe)),
+    h('section', { class: 'start', 'aria-labelledby': 'start-title' }, h('h2', { id: 'start-title' }, 'How your school joins'),
+      h('ol', {}, start.map(([title, text]) => h('li', {}, h('h3', {}, title), h('p', {}, text))))),
     h('section', { class: 'last', 'aria-labelledby': 'last-title' },
       h('h2', { id: 'last-title' }, `${NAME} is free for now`),
-      h('p', {}, 'Your school gives you an account. Sign in with the school’s short name, your email and your password.'),
-      signIn('Sign in to your school', 'dark')),
-    h('footer', {}, h('p', {}, NAME), h('p', {}, 'The school, people and amounts in the pictures are invented.')));
+      h('p', {}, 'Ask to add your school today. Teachers and parents get their accounts from their school.'),
+      h('div', { class: 'actions' }, join('dark'), signIn('Sign in to your school', 'line'))),
+    h('footer', {}, h('p', {}, NAME), h('p', {}, 'The pictures show a demonstration school. Its records are made up.')));
 }
 
 const OPENING = 5000;

@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import bcrypt from 'bcrypt';
 
 const COST = 12;
@@ -29,6 +29,12 @@ export const hashTemporary = (password) => bcrypt.hash(password, 8);
 
 // No letters or digits that are easily mixed up when read aloud or copied.
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+/** A code that is easy to copy, made from a random key. The same key always gives the same code. */
+export function codeFrom(key) {
+  const letters = [...createHash('sha256').update(key).digest().subarray(0, 16)].map((byte) => LETTERS[byte % LETTERS.length]).join('');
+  return letters.match(/.{4}/g).join('-');
+}
 
 /** A random password an admin can read out, such as k7mq-xw3p-9rta-hd4n. */
 export function temporaryPassword() {

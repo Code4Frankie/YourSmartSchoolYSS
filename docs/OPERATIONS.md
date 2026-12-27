@@ -36,7 +36,20 @@ Open **Security alerts** in the web app, and mark each one as seen. They also ap
 | `admin_locked` | An admin account was locked | Call that person on a number you already have |
 | `session_reused` | Two devices used the same sign-in, so it was ended | Ask the person to sign in again and change their password. Check for a lost or shared device |
 | `bulk_export` | One person took out every student or parent, or 100 rows or more in a day | Look in the audit log for who it was. Ask them if you do not know why |
+| `many_signups` | 50 or more schools are waiting for an answer. Raised once a day | Look at **Requests**. If they are not real, set `SIGNUPS_OPEN=false` for a while |
 | `admin_password_reset` | The platform reset a school admin's password | If the school did not ask for it, suspend the account and investigate |
+
+## Schools that ask to join
+
+1. A school fills in "Add your school" on the web. It gets a request code, and its answer appears on that same page.
+2. You see it under **Requests**. **No message is sent to you**, so look there often.
+3. Call the school. Find its number yourself, from its signboard or another school, and do not rely only on the one in the request. Anyone can type a school's name.
+4. Choose the short name it will sign in with, then **Let this school in**. Or turn it down.
+5. Tell the person the short name. They sign in with the email and password they chose, and a list shows the five first steps: school year, teachers, classes, students, and the first register.
+
+Until part 1 of [LAUNCH.md](LAUNCH.md) is done, let in only schools that you test with, and only with invented children.
+
+You can still add a school yourself under **Schools**. To stop requests, set `SIGNUPS_OPEN=false` (DEPLOY.md, step 7).
 
 ## Forgotten passwords
 
@@ -146,5 +159,6 @@ Write down the time you found out. Suspend the account or school involved. Keep 
 - Two-step sign-in. The platform admin can reach every school, so use a long password from a password manager that is used nowhere else
 - Backups that run by themselves, unless the database plan includes them
 - Deleting a student's records for good, or removing old ones after some years
+- Changing or removing a school's contact name and phone number in the app
 - Password reset by email, and alerts sent by email. Both need an email provider
 - Rate limits are kept in memory. They reset on restart and assume one API server

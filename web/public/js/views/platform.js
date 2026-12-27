@@ -10,10 +10,11 @@ const state = (school) => tag(Object.fromEntries(STATUSES)[school.status], KIND[
 export async function schoolsView({ query, go }) {
   const filters = { search: query.get('search') ?? '', status: query.get('status') ?? '' };
   const result = await call('GET', '/platform/schools', { query: { ...filters, page: Number(query.get('page')) || 1, limit: 25 } });
-  const { counts } = result;
+  const { counts, waiting } = result;
   const link = (changes) => `#/schools?${new URLSearchParams({ ...filters, ...changes })}`;
   return [
     heading('Schools'),
+    waiting > 0 && h('p', { class: 'notice' }, h('a', { href: '#/requests' }, waiting === 1 ? '1 school is asking to join' : `${waiting} schools are asking to join`)),
     h('ul', { class: 'cards numbers' }, [['active', 'active'], ['trial', 'on trial'], ['suspended', 'suspended']].map(([status, text]) => h('li', {},
       h('a', { href: `#/schools?status=${status}` }, icon('schools'), h('strong', {}, String(counts[status] ?? 0)), h('span', {}, text))))),
     form({ label: 'Search', busy: 'Searching…', submit: (values) => go(link({ ...values, page: 1 })) },
@@ -47,6 +48,7 @@ export async function schoolView({ params: [id], refresh }) {
   return [
     heading(school.name),
     h('p', {}, `Short name: ${school.slug} `, state(school)),
+    school.contact && h('p', {}, `Contact: ${school.contact.name}, ${school.contact.phone}`),
     h('section', { class: 'panel' },
       h('h2', {}, 'Status'),
       form({
@@ -65,5 +67,49 @@ export async function schoolView({ params: [id], refresh }) {
     table('Admins', ['Email', 'Account', 'Last sign-in', 'Actions'], admins.map((a) => [
       a.email, accountState(a), showTime(a.lastSignInAt), accountActions(a, `/platform/schools/${id}/admins/${a.id}`, refresh),
     ])),
+  ];
+}
+
+const ANSWERS = [['pending', 'Waiting'], ['approved', 'Let in'], ['declined', 'Turned down']];
+
+/** Schools that asked to join. Nobody gets in before the platform admin says yes. */
+export async function requestsView({ query, go, refresh }) {
+  const status = ANSWERS.some(([value]) => value === query.get('status')) ? query.get('status') : 'pending';
+  const link = (changes) => `#/requests?${new URLSearchParams({ status, ...changes })}`;
+  const result = await call('GET', '/platform/signups', { query: { status, page: Number(query.get('page')) || 1, limit: 20 } });
+  const facts = (r) => h('dl', {}, [['Asked by', r.contactName], ['Phone', r.phone], ['Email', r.email], ['Sent', showTime(r.createdAt)], status === 'approved' && ['Short name', r.slug]]
+    .filter(Boolean).flatMap(([name, value]) => [h('dt', {}, name), h('dd', {}, value)]));
+  const decline = (r) => async () => {
+    if (!(await confirm({ title: 'Turn this school down?', text: `${r.schoolName} will see that its request was not accepted. This cannot be undone, but they can ask again.`, yes: 'Turn down' }))) return;
+    try {
+      await call('POST', `/platform/signups/${r.id}/decline`);
+      say('The school was turned down.');
+    } catch (err) {
+      say(err.message, 'bad');
+    }
+    await refresh();
+  };
+  return [
+    heading('Schools asking to join'),
+    status === 'pending' && result.total > 0 && h('p', {}, 'Before you let a school in, call the number and check it another way too, such as the school’s own sign or website. Anyone can fill in the form.'),
+    field('Show', 'status', { value: status, options: ANSWERS, onchange: (e) => go(link({ status: e.target.value, page: 1 })) }),
+    result.requests.length === 0 && h('p', { class: 'empty' }, status === 'pending' ? 'No school is waiting for an answer.' : 'Nothing here. Answered requests are removed after 30 days.'),
+    result.requests.map((r) => h('section', { class: 'panel', 'aria-label': r.schoolName },
+      h('h2', {}, r.schoolName),
+      r.known && h('p', { class: 'notice' }, 'A school with this name is already here.'),
+      r.repeated && h('p', { class: 'notice' }, 'Another request has the same school or email. Call the school on a number you found yourself, and ask which email it used. Let only that one in.'),
+      facts(r),
+      status === 'pending' && [
+        form({
+          label: 'Let this school in',
+          submit: async ({ slug }) => {
+            const { school } = await call('POST', `/platform/signups/${r.id}/approve`, { body: { slug: slug.trim().toLowerCase() } });
+            say(`${school.name} can now sign in with the short name ${school.slug}. Call them to say so.`, 'good', { keep: true });
+            await refresh();
+          },
+        }, field('Short name', 'slug', { value: r.slug, maxlength: '40', autocapitalize: 'none', hint: 'Everyone at the school types this to sign in. It cannot be changed later.' })),
+        h('button', { type: 'button', onclick: decline(r) }, 'Turn down'),
+      ])),
+    pager(result, (page) => link({ page })),
   ];
 }

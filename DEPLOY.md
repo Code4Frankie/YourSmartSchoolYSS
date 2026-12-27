@@ -95,6 +95,15 @@ Both must print a line. Vercel's preview addresses cannot reach the API, because
 
 When `API_URL` changes, deploy the web app again. Vercel's free Hobby plan is only for [personal or non-commercial use](https://vercel.com/terms), so you need another plan before you charge schools.
 
+## 7. Support buttons and joining (optional)
+
+In Render > your service > Environment:
+
+- `SUPPORT_WHATSAPP`: the WhatsApp numbers behind the support buttons on the "Add your school" page, with the country code, no `+` or spaces, and commas between them, such as `2348000000001,2348000000002`. The first is Support 1. Without this setting the buttons are not shown.
+- `SIGNUPS_OPEN=false` stops new schools from asking to join. Without it, they can.
+
+The numbers are not in the code, on the page or in its links. A person who opens a chat does see the number, because WhatsApp shows it.
+
 ## Updating to a newer version
 
 Push to `main`. Render deploys the API once the GitHub checks pass, and Vercel deploys the web app. Save a backup first if there is anything in the database you want to keep. An open web app changes to the new version when the person next opens another page.

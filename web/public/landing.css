@@ -14,6 +14,7 @@ main:has(.landing) { max-width: none; padding: 0; }
 .gold { background: var(--gold); border-color: var(--gold); color: var(--ink); }
 .clear { background: transparent; border-color: rgb(255 255 255 / .7); color: #fff; }
 .dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+.line { background: transparent; border-color: var(--ink); color: var(--ink); }
 .landing .gold:hover { background: #ffab47; border-color: #ffab47; }
 .landing .clear:hover, .opening .clear:hover { background: rgb(255 255 255 / .14); }
 :is(.first, .safe, .opening) :focus-visible { outline-color: #fff; }
@@ -48,6 +49,11 @@ main:has(.landing) { max-width: none; padding: 0; }
 .landing ul { display: grid; gap: 1.75rem 3rem; margin: 2.25rem 0 0; padding: 0; list-style: none; }
 .landing li h3 { font-size: 1.1875rem; }
 .landing li p { margin-top: .375rem; max-width: 30rem; }
+/* The three numbered steps are a real order. */
+.start { background: #fff; }
+.landing ol { display: grid; gap: 1.75rem 3rem; margin: 2.25rem 0 0; padding: 0; list-style: none; counter-reset: step; }
+.start li { counter-increment: step; }
+.start li::before { content: counter(step); display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: 1rem; border-radius: 50%; background: var(--blue); color: #fff; font: 800 1.375rem Montserrat, system-ui, sans-serif; }
 .safe { background: var(--navy); color: #fff; }
 .last { background: var(--gold); }
 .last p { max-width: 36rem; margin: 1rem 0 1.75rem; font-size: 1.125rem; }
@@ -60,7 +66,7 @@ main:has(.landing) { max-width: none; padding: 0; }
 }
 @media (min-width: 40rem) { .also ul { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 60rem) {
-  .safe ul { grid-template-columns: repeat(3, 1fr); }
+  .safe ul, .start ol { grid-template-columns: repeat(3, 1fr); }
   .intro { grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); align-items: center; gap: 3.5rem; padding-block: 3rem 5rem; }
   .screens { margin-right: calc(var(--gutter) * -.5); padding: 0; }
   .screens .window { width: 100%; }
@@ -71,9 +77,8 @@ main:has(.landing) { max-width: none; padding: 0; }
 }
 
 .opening { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2rem; padding: 1.5rem; background: var(--blue); color: #fff; text-align: center; perspective: 60rem; }
-.coin { position: relative; width: 11.25rem; height: 11.25rem; transform-style: preserve-3d; }
-.coin img { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 21.5%; box-shadow: 0 0 0 4px #fff; }
-.coin .back { transform: rotateY(180deg); }
+.opening .coin { width: 11.25rem; height: 11.25rem; }
+.opening .coin img { box-shadow: 0 0 0 4px #fff; }
 .greeting { margin: 0; font-size: 1.25rem; font-weight: 600; }
 .greeting strong { display: block; font-size: clamp(1.75rem, 8vw, 3rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
 .opening button { position: absolute; right: 1.25rem; bottom: 1.25rem; }

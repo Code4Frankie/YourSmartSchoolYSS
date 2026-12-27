@@ -19,7 +19,7 @@ npm --prefix api ci
 npm --prefix api run demo
 ```
 
-Open the address it prints. It also prints a password for a school admin, a teacher, a parent and the platform admin. The first time, it downloads MongoDB (about 400 MB) unless the tests already did. Nothing is kept: stopping it with Ctrl+C throws everything away.
+Open the address it prints. It also prints a password for a school admin, a teacher, a parent and the platform admin. The first time, it downloads MongoDB (about 400 MB) unless the tests already did. To see the support buttons too, set `SUPPORT_WHATSAPP` first (DEPLOY.md, step 7). Nothing is kept: stopping it with Ctrl+C throws everything away.
 
 ## Run it on your machine
 
@@ -62,7 +62,7 @@ docker compose up -d
 docker compose exec api node scripts/seed-demo.js
 ```
 
-It prints a password once. Sign in with school `demo-school` and `admin@demo.test`, `teacher@demo.test` or `parent@demo.test`.
+It adds a demonstration school, Mbawuar Sec. Sch., and prints a password once. On a database that already has the demo school, it only changes the old names. Sign in with school `demo-school` and `admin@demo.test`, `teacher@demo.test` or `parent@demo.test`.
 
 ## Tests
 

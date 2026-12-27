@@ -4,7 +4,28 @@ import { hashPassword } from '../utils/passwords.js';
 import { withAudit } from './auditService.js';
 import { fillDemo } from './demoLife.js';
 
-const CHILDREN = [['Adaeze', 'Demo'], ['Tobi', 'Demo'], ['Maryam', 'Demo']];
+const SLUG = 'demo-school';
+const SCHOOL = 'Mbawuar Sec. Sch.';
+const PEOPLE = [
+  { name: 'Muemue Vitalis', email: 'admin@demo.test', role: 'school_admin' },
+  { name: 'Demo Teacher', email: 'teacher@demo.test', role: 'teacher' },
+  { name: 'Demo Parent', email: 'parent@demo.test', role: 'parent' },
+];
+const CHILDREN = [['Cedric', 'Ahile'], ['Tobi', 'Demo'], ['Maryam', 'Demo']];
+
+/** Gives a demo school from an older version the names used now. */
+async function renameDemo(school) {
+  const schoolId = school._id;
+  return withAudit({ isTest: true, schoolId }, async (session, audit) => {
+    const { modifiedCount } = await School.updateOne({ _id: schoolId, name: { $ne: SCHOOL } }, { name: SCHOOL }, { session });
+    if (!modifiedCount) return false;
+    for (const { name, email } of PEOPLE) await User.updateOne({ schoolId, email, isTest: true }, { name }, { session });
+    const [[firstName, lastName]] = CHILDREN;
+    await Student.updateOne({ schoolId, admissionNo: 'DEMO-001', isTest: true }, { firstName, lastName }, { session });
+    await audit({ action: 'demo.renamed', entity: 'School', entityId: schoolId, changedFields: ['name'] });
+    return true;
+  });
+}
 
 /**
  * Fills a demo school with invented people, all marked isTest. The password
@@ -13,7 +34,8 @@ const CHILDREN = [['Adaeze', 'Demo'], ['Tobi', 'Demo'], ['Maryam', 'Demo']];
  */
 export async function seedDemo(env, { password = randomBytes(12).toString('base64url') } = {}) {
   if (!env.demoMode) throw new Error('Demo data needs DEMO_MODE=true.');
-  if (await School.exists({ slug: 'demo-school' })) return { created: false };
+  const existing = await School.findOne({ slug: SLUG }).select('isTest').lean();
+  if (existing) return { created: false, renamed: existing.isTest ? await renameDemo(existing) : false };
 
   // Protects a live database when this is run from the wrong terminal.
   if (await School.exists({ isTest: { $ne: true } })) {
@@ -22,19 +44,14 @@ export async function seedDemo(env, { password = randomBytes(12).toString('base6
 
   const isTest = true;
   const passwordHash = await hashPassword(password);
-  const people = [
-    { name: 'Demo Admin', email: 'admin@demo.test', role: 'school_admin' },
-    { name: 'Demo Teacher', email: 'teacher@demo.test', role: 'teacher' },
-    { name: 'Demo Parent', email: 'parent@demo.test', role: 'parent' },
-  ];
 
   const made = await withAudit({ isTest }, async (session, audit) => {
     const save = { session, ordered: true };
-    const [school] = await School.create([{ name: 'Demo School', slug: 'demo-school', isTest }], save);
+    const [school] = await School.create([{ name: SCHOOL, slug: SLUG, isTest }], save);
     const schoolId = school._id;
-    const [admin, teacher, parent] = await User.create(people.map((p) => ({ ...p, schoolId, passwordHash, isTest })), save);
+    const [admin, teacher, parent] = await User.create(PEOPLE.map((p) => ({ ...p, schoolId, passwordHash, isTest })), save);
     const [cls] = await Class.create(
-      [{ schoolId, name: 'Primary 4', level: 'primary', classTeacherId: teacher._id, isTest }],
+      [{ schoolId, name: 'JSS 2', level: 'jss', classTeacherId: teacher._id, isTest }],
       save,
     );
     const students = await Student.create(CHILDREN.map(([firstName, lastName], i) => ({
@@ -49,5 +66,5 @@ export async function seedDemo(env, { password = randomBytes(12).toString('base6
   } catch (err) {
     throw new Error(`The demo school was only partly made (${err.message}). Empty this demo database, then try again.`, { cause: err });
   }
-  return { created: true, slug: 'demo-school', accounts: people.map((p) => p.email), password };
+  return { created: true, slug: SLUG, accounts: PEOPLE.map((p) => p.email), password };
 }

@@ -34,7 +34,11 @@ test('demo data needs demo mode, is all marked as test data, and works', async (
   await expect(seedDemo(t.env)).rejects.toThrow(/DEMO_MODE/);
   const demoEnv = { ...t.env, demoMode: true };
   const result = await seedDemo(demoEnv);
-  expect(await seedDemo(demoEnv)).toEqual({ created: false });
+  expect(await seedDemo(demoEnv)).toEqual({ created: false, renamed: false });
+  // A demo from an older version gets the new names, once.
+  await School.updateOne({ slug: result.slug }, { name: 'Demo School' });
+  expect(await seedDemo(demoEnv)).toEqual({ created: false, renamed: true });
+  expect((await School.findOne({ slug: result.slug })).name).toBe('Mbawuar Sec. Sch.');
   expect(await AuditEntry.countDocuments({ action: 'demo.seeded', isTest: true })).toBe(1);
 
   const signIn = (app) => request(app).post('/api/v1/auth/login')

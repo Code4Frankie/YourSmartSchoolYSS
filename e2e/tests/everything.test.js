@@ -59,7 +59,7 @@ test('the page for visitors is accessible and fits @only-wide', async ({ page })
   await page.goto('/');
   await page.getByRole('button', { name: 'Skip' }).click();
   await page.locator('.opening').waitFor({ state: 'detached' });
-  await look(page, ['/', '/sign-in']);
+  await look(page, ['/', '/sign-in', '/join']);
 });
 
 for (const role of ['admin', 'teacher', 'parent']) {
@@ -82,7 +82,7 @@ test('every screen of the platform admin is accessible and fits @only-wide', asy
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('banner')).toBeVisible();
-  await look(page, ['/', `/schools/${school.id}`, '/alerts', '/audit', '/account']);
+  await look(page, ['/', '/requests', `/schools/${school.id}`, '/alerts', '/audit', '/account']);
 });
 
 const worker = join(tmpdir(), `yss-browser-tests-${WEB_PORT}`, 'sw.js');

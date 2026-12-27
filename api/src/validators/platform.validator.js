@@ -4,9 +4,11 @@ import { email, id, newPassword, plainText, shortText, slug } from './common.js'
 // Names the platform needs for its own web addresses.
 const RESERVED_SLUGS = ['www', 'api', 'app', 'admin', 'platform', 'mail', 'support', 'status', 'help'];
 
+export const schoolSlug = () => slug().invalid(...RESERVED_SLUGS);
+
 export const createSchoolBody = Joi.object({
   name: shortText(120).min(2).required(),
-  slug: slug().invalid(...RESERVED_SLUGS).required(),
+  slug: schoolSlug().required(),
   adminEmail: email().required(),
   adminPassword: newPassword(), // left out: a temporary one is made up and shown once
 });

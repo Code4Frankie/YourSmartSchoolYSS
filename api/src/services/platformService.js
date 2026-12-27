@@ -1,4 +1,4 @@
-import { OPEN_SCHOOL_STATUSES, School, User } from '../models/index.js';
+import { OPEN_SCHOOL_STATUSES, School, SchoolRequest, User } from '../models/index.js';
 import { conflict, isDuplicateKey, notFound } from '../utils/errors.js';
 import { hashPassword, temporaryPassword } from '../utils/passwords.js';
 import { containing } from '../utils/text.js';
@@ -37,13 +37,14 @@ export async function listSchools({ search, status, page, limit }) {
   const query = {};
   if (status) query.status = status;
   if (search) query.$or = [{ name: containing(search) }, { slug: containing(search) }];
-  const [schools, total, counts] = await Promise.all([
+  const [schools, total, counts, waiting] = await Promise.all([
     School.find(query).sort({ name: 1, _id: 1 }).skip((page - 1) * limit).limit(limit),
     School.countDocuments(query),
     School.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+    SchoolRequest.countDocuments({ status: 'pending' }),
   ]);
   return {
-    schools: schools.map(schoolSummary), total, page, limit, counts: Object.fromEntries(counts.map((c) => [c._id, c.count])),
+    schools: schools.map(schoolSummary), total, page, limit, counts: Object.fromEntries(counts.map((c) => [c._id, c.count])), waiting,
   };
 }
 
