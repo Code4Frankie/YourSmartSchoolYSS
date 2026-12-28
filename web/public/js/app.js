@@ -5,11 +5,13 @@ import { onWaitingChange, sendWaiting } from './registers.js';
 import { ROLE_NAMES } from './roles.js';
 import { clearSession, hasExpiredSession, onOtherTab, readSession } from './session.js';
 import { clearLists, listWaiting } from './store.js';
-import { brandName, clearUnsaved, confirm, h, hasUnsaved, heading, initials, say, showTime } from './ui.js';
-import { accountView, leave, passwordView, signInView } from './views/account.js';
+import { brandName, clearUnsaved, confirm, h, hasUnsaved, heading, initials, maker, say, showTime } from './ui.js';
+import { schoolMark } from './letterhead.js';
+import { accountView, forgottenView, leave, passwordView, resetView, signInView } from './views/account.js';
 import { announcementsView } from './views/announcements.js';
 import { classesForAttendance, registerView } from './views/attendance.js';
 import { dataView, importView } from './views/data.js';
+import { detailsView } from './views/details.js';
 import { childReportView, childView, parentHome } from './views/family.js';
 import { classFeesView, feesView, invoicesView, invoiceView, receiptView } from './views/fees.js';
 import { joinView } from './views/join.js';
@@ -20,6 +22,7 @@ import { classesView, classView, homeView, studentsView, studentView, teachersVi
 import { alertsView, auditView } from './views/security.js';
 import { markingView, subjectsView, subjectView } from './views/subjects.js';
 import { teamView } from './views/team.js';
+import { twoStepView } from './views/two-step.js';
 import { isInstalled, playOpening, welcomeView } from './views/welcome.js';
 import { startYearView, yearsView, yearView } from './views/years.js';
 
@@ -68,6 +71,8 @@ const ROUTES = [
   [/^\/team$/, teamView, SUPER],
   [/^\/audit$/, auditView, [...ADMIN, ...SUPER]],
   [/^\/alerts$/, alertsView, [...ADMIN, ...SUPER]],
+  [/^\/school$/, detailsView, ADMIN],
+  [/^\/two-step$/, twoStepView, [...PLATFORM, ...ADMIN]],
   [/^\/account$/, accountView, ANYONE],
   [/^\/password$/, passwordView, ANYONE],
   [/^\/more$/, moreView, ANYONE],
@@ -88,7 +93,7 @@ const SCHOOLS = [['#/', 'Schools', 'schools'], ['#/requests', 'Requests', 'join'
 const MENU = {
   school_admin: [HOME_LINK, ['#/students', 'Students', 'students'], ['#/classes', 'Classes', 'classes'], ['#/attendance', 'Attendance', 'attendance'],
     ['#/results', 'Results', 'results'], ['#/fees', 'Fees', 'fees'], ['#/subjects', 'Subjects', 'subjects'], ['#/teachers', 'Teachers', 'teachers'],
-    ['#/parents', 'Parents', 'parents'], NEWS, ['#/years', 'School year', 'years'], ['#/data', 'Import and export', 'data'],
+    ['#/parents', 'Parents', 'parents'], NEWS, ['#/years', 'School year', 'years'], ['#/school', 'School details', 'schools'], ['#/data', 'Import and export', 'data'],
     ['#/alerts', 'Security alerts', 'alerts'], AUDIT, ACCOUNT],
   teacher: [['#/', 'Attendance', 'attendance'], ['#/results', 'Results', 'results'], NEWS, ACCOUNT],
   platform_admin: [...SCHOOLS, ['#/team', 'Team', 'parents'], ['#/alerts', 'Alerts', 'alerts'], AUDIT, ACCOUNT],
@@ -99,7 +104,7 @@ const MENU = {
 const SIDE = {
   school_admin: [
     ['', ['#/']], ['People', ['#/students', '#/teachers', '#/parents']], ['Teaching', ['#/classes', '#/subjects', '#/attendance', '#/results']],
-    ['Office', ['#/fees', '#/announcements', '#/years', '#/data']], ['Safety', ['#/alerts', '#/audit', '#/account']],
+    ['Office', ['#/fees', '#/announcements', '#/years', '#/school', '#/data']], ['Safety', ['#/alerts', '#/audit', '#/account']],
   ],
 };
 const ON_PHONE = 4;
@@ -134,7 +139,7 @@ function menus(session, path) {
 }
 
 const top = (session) => h('header', {},
-  h('a', { href: '#/', class: 'brand' }, h('img', { src: '/icons/icon.svg', alt: '', width: '32', height: '32' }), session.school?.name ?? 'YSS'),
+  h('a', { href: '#/', class: 'brand' }, session.school ? schoolMark(session.school.name) : h('img', { src: '/icons/icon.svg', alt: '', width: '32', height: '32' }), session.school?.name ?? 'YSS'),
   waitingNote,
   h('div', { class: 'who' },
     h('span', { class: 'round', 'aria-hidden': 'true' }, initials(session.user.name || session.user.email)),
@@ -164,6 +169,7 @@ async function show({ keepPlace = false } = {}) {
 
   let view = path === '/' && !isInstalled() ? welcomeView : signInView;
   if (!session && path === '/join') view = joinView;
+  if (!session && path === '/forgotten') view = forgottenView;
   if (session?.user.mustChangePassword) view = passwordView;
   else if (session) {
     view = path === '/' ? HOME[session.user.role] : null;
@@ -175,6 +181,8 @@ async function show({ keepPlace = false } = {}) {
       }
     }
   }
+
+  if (path === '/reset') view = resetView; // the link may be opened on a device where someone is signed in
 
   let content;
   if (!keepPlace) startLoading('Loading…', { after: 250 });
@@ -200,7 +208,8 @@ async function show({ keepPlace = false } = {}) {
 
   clearUnsaved();
   const main = h('main', { id: 'main', tabindex: '-1' }, content);
-  const inside = session && !session.user.mustChangePassword;
+  if (!main.querySelector('.maker')) main.append(maker());
+  const inside = session && !session.user.mustChangePassword && view !== resetView;
   app.replaceChildren(...(inside
     ? [top(session), ...menus(session, path), main]
     : [main]));

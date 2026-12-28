@@ -29,6 +29,12 @@ const schoolSchema = new mongoose.Schema({
   },
   // Whom the platform calls, for example before resetting an admin's password.
   contact: { type: new mongoose.Schema({ name: String, phone: String }, { _id: false }), default: undefined },
+  // What stands at the top of papers. `version` changes with every change,
+  // the logo's too, so devices know when to fetch it again.
+  profile: {
+    type: new mongoose.Schema({ address: String, phone: String, motto: String, version: String }, { _id: false }),
+    default: undefined,
+  },
   plan: { type: String, default: 'free' },
 }, { timestamps: true });
 

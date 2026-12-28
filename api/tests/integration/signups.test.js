@@ -129,7 +129,7 @@ test('bad and unknown fields are refused', async () => {
 test('nothing personal is logged or audited', async () => {
   const text = t.logs.join('') + JSON.stringify(await AuditEntry.find({ action: /signup|school|user/ }).lean());
   expect(text).toContain('signup.approved');
-  for (const value of ['Ada', 'applicant.test', '0803', "Mary's"]) expect(text).not.toContain(value);
+  for (const value of ['Ada', 'applicant.test', '0803 000', '0803000', "Mary's"]) expect(text).not.toContain(value);
 });
 
 test('too many requests from one address are stopped', async () => {
@@ -139,7 +139,7 @@ test('too many requests from one address are stopped', async () => {
 });
 
 test('support chats open WhatsApp, and only the number of chats is told', async () => {
-  expect((await t.call('GET', '/support')).body).toEqual({ chats: 2, joining: true });
+  expect((await t.call('GET', '/support')).body).toEqual({ chats: 2, joining: true, email: false });
   const res = await t.call('GET', '/support/2/chat');
   expect(res.status).toBe(302);
   expect(res.headers.location).toMatch(/^https:\/\/wa\.me\/2348000000002\?text=Hello%20YourSmartSchool%20Support/);

@@ -44,6 +44,15 @@ test('new schools can ask to join unless that is turned off', () => {
   expect(loadEnv({ ...good, SIGNUPS_OPEN: 'false' }).signupsOpen).toBe(false);
 });
 
+test('email needs a known provider, a key and an address, and the test one never goes live', () => {
+  const email = { EMAIL_PROVIDER: 'brevo', EMAIL_API_KEY: 'k'.repeat(20), EMAIL_FROM: 'hello@example.com' };
+  expect(loadEnv(good).emailProvider).toBe('');
+  expect(loadEnv({ ...good, ...email }).emailProvider).toBe('brevo');
+  for (const change of [{ EMAIL_PROVIDER: 'other' }, { EMAIL_API_KEY: '' }, { EMAIL_FROM: 'hello' }, { EMAIL_PROVIDER: 'test' }]) {
+    expect(() => loadEnv({ ...good, ...email, ...change })).toThrow(/EMAIL_/);
+  }
+});
+
 test('support numbers need the country code', () => {
   expect(loadEnv(good).supportChats).toEqual([]);
   expect(loadEnv({ ...good, SUPPORT_WHATSAPP: '2348000000001,2348000000002' }).supportChats).toHaveLength(2);

@@ -17,6 +17,8 @@ export async function schoolsView({ query, go, session }) {
   const link = (changes) => `#/schools?${new URLSearchParams({ ...filters, ...changes })}`;
   return [
     heading('Schools'),
+    session.user.role === 'platform_admin' && !session.user.twoStep && h('p', { class: 'notice' },
+      'Your account reaches every school. ', h('a', { href: '#/two-step' }, 'Turn on two-step sign-in'), ' to keep it safe even if someone learns your password.'),
     waiting > 0 && h('p', { class: 'notice' }, h('a', { href: '#/requests' }, waiting === 1 ? '1 school is asking to join' : `${waiting} schools are asking to join`)),
     h('ul', { class: 'cards numbers' }, [['active', 'active'], ['trial', 'on trial'], ['suspended', 'suspended']].map(([status, text]) => h('li', {},
       h('a', { href: `#/schools?status=${status}` }, icon('schools'), h('strong', {}, String(counts[status] ?? 0)), h('span', {}, text))))),

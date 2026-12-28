@@ -1,7 +1,7 @@
 import { PLATFORM_ROLES, User } from '../models/index.js';
 import { AppError, conflict, isDuplicateKey, notFound } from '../utils/errors.js';
 import { hashPassword, temporaryPassword } from '../utils/passwords.js';
-import { resetPassword, setAccountStatus, stillAllowed } from './accountService.js';
+import { removeTwoStep, resetPassword, setAccountStatus, stillAllowed } from './accountService.js';
 import { withAudit } from './auditService.js';
 import { endSessions } from './sessionService.js';
 
@@ -60,4 +60,9 @@ export async function resetTeamPassword(context, userId) {
 export async function setTeamStatus(context, userId, status) {
   notYourself(context, userId);
   return setAccountStatus(context, { ...one(context, userId), status });
+}
+
+export async function removeTeamTwoStep(context, userId) {
+  notYourself(context, userId);
+  return removeTwoStep(context, one(context, userId));
 }

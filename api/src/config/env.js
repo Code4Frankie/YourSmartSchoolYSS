@@ -6,6 +6,8 @@
  */
 const PLACEHOLDERS = ['change-this', 'changeme', 'example', 'your-secret'];
 
+const EMAIL_PROVIDERS = ['brevo', 'resend', 'test'];
+
 const flag = (value) => value === 'true';
 
 function positiveInt(source, name, fallback, problems) {
@@ -43,6 +45,10 @@ export function loadEnv(source = process.env) {
     signupLimit: positiveInt(source, 'SIGNUP_LIMIT_PER_HOUR', 10, problems),
     // WhatsApp numbers for support, such as 2348012345678. Never sent to the web app.
     supportChats: (source.SUPPORT_WHATSAPP || '').split(',').map((s) => s.trim()).filter(Boolean),
+    // Empty means no email is sent. `test` keeps emails in memory, for tests.
+    emailProvider: (source.EMAIL_PROVIDER || '').trim().toLowerCase(),
+    emailApiKey: (source.EMAIL_API_KEY || '').trim(),
+    emailFrom: (source.EMAIL_FROM || '').trim(),
     demoMode: flag(source.DEMO_MODE),
     logLevel: source.LOG_LEVEL || (nodeEnv === 'test' ? 'silent' : 'info'),
   };
@@ -60,6 +66,13 @@ export function loadEnv(source = process.env) {
   if (env.signupLimit < 1) problems.push('SIGNUP_LIMIT_PER_HOUR must be at least 1. To stop new schools, set SIGNUPS_OPEN=false.');
   if (env.supportChats.length > 4 || env.supportChats.some((n) => !/^[1-9]\d{9,14}$/.test(n))) {
     problems.push('SUPPORT_WHATSAPP must be up to four numbers with the country code and no + or spaces, separated by commas.');
+  }
+  if (env.emailProvider) {
+    if (!EMAIL_PROVIDERS.includes(env.emailProvider)) problems.push('EMAIL_PROVIDER must be brevo or resend. Leave it empty to send no email.');
+    if (env.emailProvider !== 'test' && env.emailApiKey.length < 16) problems.push('EMAIL_API_KEY is missing. It comes from your email provider.');
+    if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(env.emailFrom)) problems.push('EMAIL_FROM must be the address emails come from, such as hello@example.com.');
+    if (env.corsOrigins.length === 0) problems.push('CORS_ORIGINS is needed for the links in emails.');
+    if (isProduction && env.emailProvider === 'test') problems.push('EMAIL_PROVIDER=test is only for tests.');
   }
   if (env.corsOrigins.includes('*')) problems.push('CORS_ORIGINS must list exact addresses, not *.');
 

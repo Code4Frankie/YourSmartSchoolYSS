@@ -27,6 +27,8 @@ The "Add your school" form already takes real names and phone numbers of adults.
 - [ ] A backup of the live database was restored into an empty one, and the numbers matched. The restored copy is deleted afterwards.
 - [ ] There are two super admins, and everyone else on the team has a smaller role.
 - [ ] Each super admin's and schools admin's password is long, from a password manager, and used nowhere else. Those accounts can reach every school.
+- [ ] Every super admin and schools admin has turned on two-step sign-in in YSS, and keeps the backup codes on paper.
+- [ ] If email is on: it sends from your own domain, and a link for a new password arrived in Gmail and Outlook, not in spam.
 - [ ] Two-step sign-in is on for GitHub, Render, Vercel, Atlas and the email behind them.
 - [ ] Test records are gone: start with a new, empty database, give the database user access to it, and create the super admin again (DEPLOY.md, step 4).
 
@@ -43,8 +45,7 @@ The "Add your school" form already takes real names and phone numbers of adults.
 
 ## 3. Can come later
 
-- Forgotten password by email, and alerts by email. Both need a provider that you choose.
-- Two-step sign-in inside the app, first for the super admin.
+- Making two-step sign-in compulsory for the platform team.
 - Deleting old records. It may move to part 1, depending on the privacy review.
 - Moving Casmiah's data in. It needs your approval and the privacy review first.
 - More than one API server. The limits on sign-ins are kept in one server's memory.

@@ -137,10 +137,27 @@ export async function call(method, path, { as = signedInAs(), ...options } = {})
   }
 }
 
-export async function signIn({ email, password, schoolSlug }) {
-  const answer = await send('POST', '/auth/login', { body: { email, password, ...(schoolSlug && { schoolSlug }) } });
-  await exclusively(async () => keep(answer));
+/** Answers false when a code from the person's app is needed as well. */
+export async function signIn({ email, password, schoolSlug, code }) {
+  const answer = await send('POST', '/auth/login', { body: { email, password, ...(schoolSlug && { schoolSlug }), ...(code && { code }) } });
+  if (answer.needsCode) return false;
+  await exclusively(async () => {
+    clearSession(); // and what was kept of the last school
+    keep(answer);
+  });
+  return true;
 }
+
+/**
+ * Remembers a change to the account or school, unless someone else has
+ * signed in since. Answers whether it did.
+ */
+export const updateSession = (as, { user, school }) => exclusively(async () => {
+  const known = readSession();
+  if (!known || known.user.id !== as) return false;
+  writeSession({ ...known, user: { ...known.user, ...user }, school: known.school && { ...known.school, ...school } });
+  return true;
+});
 
 export async function changePassword(currentPassword, newPassword) {
   const answer = await call('POST', '/auth/password', { body: { currentPassword, newPassword } });

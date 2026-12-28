@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.12.1 (2026-12-28): Who makes YSS
+
+### Added
+- A small line at the foot of every page: "YSS is a product of Frankiecode Solutions", with a link to www.frankiecode.org.ng. It is never printed, so it does not stand on a school's report cards, invoices or receipts.
+
+### Checked
+- 984 API tests and 68 browser tests pass, including the accessibility check of every screen.
+
+## v1.12 (2026-12-28): Logos, safer sign-in and email
+
+### Added
+- **School details**: a school admin adds a logo, address, phone and motto. They stand on report cards, invoices and receipts, and the logo in the header. Until there is a logo, the school's first letters stand there.
+- **Two-step sign-in** for the platform team and school admins, under Your account: a code from an authenticator app after the password, with eight backup codes. An admin above them can turn it off for someone who lost their phone, which raises an alert.
+- **Forgotten password by email**, and emails about security alerts and schools that ask to join. All of it stays off until `EMAIL_PROVIDER`, `EMAIL_API_KEY` and `EMAIL_FROM` are set (DEPLOY.md, step 8).
+- An eye on every password field, to show or hide what was typed.
+
+### Changed
+- The sign-in page contacts the API as soon as it opens, so a server that was asleep starts waking up earlier.
+
+### Known
+- No email has been sent through a real provider yet, because there is no account to test with. The tests use a stand-in.
+- Two-step sign-in is not compulsory for anyone.
+
+### Checked
+- Independent security review: nothing serious. It found five points, two of medium weight, such as a new password giving extra tries at the second step. All were fixed, and a recheck confirmed them. The recheck found one more small one, which is fixed and tested; the reviewer has not looked at that again.
+- 984 API tests on real MongoDB 8.0 and 66 browser tests in Chrome pass, including an accessibility check of the new screens on a phone and a computer.
+
 ## v1.11 (2026-12-27): A team with roles
 
 ### Added

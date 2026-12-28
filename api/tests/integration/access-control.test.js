@@ -15,6 +15,11 @@ const EXPECTED = {
   'POST /auth/logout': [...LOOK, 'school_admin', 'teacher', 'parent'],
   'GET /auth/me': [...LOOK, 'school_admin', 'teacher', 'parent'],
   'POST /auth/password': [...LOOK, 'school_admin', 'teacher', 'parent'],
+  'POST /auth/forgotten': 'public',
+  'POST /auth/reset': 'public',
+  'POST /auth/two-step': [...LOOK, 'school_admin'],
+  'POST /auth/two-step/on': [...LOOK, 'school_admin'],
+  'POST /auth/two-step/off': [...LOOK, 'school_admin'],
   'POST /signups': 'public',
   'POST /signups/status': 'public',
   'GET /support': 'public without a form',
@@ -34,6 +39,12 @@ const EXPECTED = {
   'PATCH /platform/team/:id/role': ['platform_admin'],
   'PATCH /platform/team/:id/status': ['platform_admin'],
   'POST /platform/team/:id/reset-password': ['platform_admin'],
+  'POST /platform/team/:id/two-step/off': ['platform_admin'],
+  'POST /platform/schools/:id/admins/:adminId/two-step/off': CHANGE,
+  'GET /school/profile': ['school_admin', 'teacher', 'parent'],
+  'PUT /school/profile': ['school_admin'],
+  'PUT /school/logo': ['school_admin'],
+  'DELETE /school/logo': ['school_admin'],
   'GET /platform/audit': ['platform_admin'],
   'GET /platform/alerts': ['platform_admin'],
   'POST /platform/alerts/:id/seen': ['platform_admin'],
@@ -140,7 +151,7 @@ test.each(cases)('%s as %s', async (route, role) => {
   } else if (role === 'anonymous') {
     expect(res.status).toBe(401);
   } else if (EXPECTED[route].includes(role)) {
-    expect([200, 201, 400, 404]).toContain(res.status);
+    expect([200, 201, 204, 400, 404]).toContain(res.status);
   } else {
     expect(res.status).toBe(403);
   }

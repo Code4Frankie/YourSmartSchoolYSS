@@ -90,6 +90,75 @@ paths:
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/Problem' }
+  /auth/forgotten:
+    post:
+      summary: Ask for a link to choose a new password
+      description: Needs EMAIL_PROVIDER. The link works once, for an hour. At most three an hour for one account.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [email], properties: { email: { type: string, format: email }, schoolSlug: { type: string } } }
+      responses:
+        '202': { description: 'The same answer whether or not the account exists' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /auth/reset:
+    post:
+      summary: Choose a new password with the code from the link
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [token, newPassword], properties: { token: { type: string }, newPassword: { type: string, minLength: 10, maxLength: 72 } } }
+      responses:
+        '204': { description: 'Changed. Every device is signed out' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /auth/two-step:
+    post:
+      summary: Start setting up two-step sign-in
+      x-roles: [platform_admin, platform_schools, platform_support, school_admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [currentPassword], properties: { currentPassword: { type: string } } }
+      responses:
+        '200': { description: 'key, address and picture (rows of a QR code), for an authenticator app' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /auth/two-step/on:
+    post:
+      summary: Turn two-step sign-in on with a first code
+      x-roles: [platform_admin, platform_schools, platform_support, school_admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [code], properties: { code: { type: string } } }
+      responses:
+        '200': { description: 'backupCodes, shown once' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /auth/two-step/off:
+    post:
+      summary: Turn two-step sign-in off
+      x-roles: [platform_admin, platform_schools, platform_support, school_admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [currentPassword, code], properties: { currentPassword: { type: string }, code: { type: string } } }
+      responses:
+        '204': { description: 'Off' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
   /signups:
     post:
       summary: Ask to bring a school in
@@ -133,7 +202,7 @@ paths:
       summary: What a new school can use
       security: []
       responses:
-        '200': { description: 'chats, how many there are, and joining, whether new schools may ask to join' }
+        '200': { description: 'chats, how many there are, and joining, whether new schools may ask to join, and email, whether links for new passwords can be sent' }
   /support/{number}/chat:
     get:
       summary: Go to a support chat on WhatsApp
@@ -275,6 +344,65 @@ paths:
         '200': { description: 'OK' }
         '400': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /platform/schools/{id}/admins/{adminId}/two-step/off:
+    post:
+      summary: Turn off two-step sign-in for a school admin who lost their phone
+      x-roles: [platform_admin, platform_schools]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/AdminId' }
+      responses:
+        '200': { description: 'user' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /school/profile:
+    get:
+      summary: What stands at the top of the school's papers
+      x-roles: [school_admin, teacher, parent]
+      parameters:
+        - { $ref: '#/components/parameters/School' }
+      responses:
+        '200': { description: 'address, phone, motto, logo (a PNG as base64, or null) and version, which changes with each change' }
+    put:
+      summary: Save the school's address, phone and motto
+      x-roles: [school_admin]
+      parameters:
+        - { $ref: '#/components/parameters/School' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [address, phone, motto]
+              properties:
+                address: { type: string, maxLength: 200 }
+                phone: { type: string }
+                motto: { type: string, maxLength: 120 }
+      responses:
+        '200': { description: The same as reading it }
+        '400': { $ref: '#/components/responses/Problem' }
+  /school/logo:
+    put:
+      summary: Save the school logo
+      x-roles: [school_admin]
+      parameters:
+        - { $ref: '#/components/parameters/School' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [png], properties: { png: { type: string, format: byte, maxLength: 200000, description: 'A PNG of at most 256 by 256 dots. It is written again from its dots alone' } } }
+      responses:
+        '200': { description: 'The same as reading /school/profile' }
+        '400': { $ref: '#/components/responses/Problem' }
+    delete:
+      summary: Remove the school logo
+      x-roles: [school_admin]
+      parameters:
+        - { $ref: '#/components/parameters/School' }
+      responses:
+        '200': { description: 'The same as reading /school/profile' }
   /school/dashboard:
     get:
       summary: School name, totals, today's registers and this term's fees
@@ -1082,6 +1210,16 @@ paths:
         '200': { description: temporaryPassword }
         '404': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
+  /platform/team/{id}/two-step/off:
+    post:
+      summary: Turn off two-step sign-in for a team member who lost their phone
+      x-roles: [platform_admin]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200': { description: 'user' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /platform/alerts:
     get:
       summary: List security alerts
@@ -1122,7 +1260,8 @@ components:
             properties:
               email: { type: string, format: email }
               password: { type: string }
-              schoolSlug: { type: string, description: Left out by platform admins }
+              schoolSlug: { type: string, description: Left out by the platform team }
+              code: { type: string, description: 'Six digits from the app, or a backup code. Without it, an account with two-step sign-in is answered with needsCode' }
   responses:
     Problem:
       description: Something was wrong with the request

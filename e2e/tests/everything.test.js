@@ -33,7 +33,7 @@ async function screens(role) {
   return ['/', '/more', '/students', '/students/new', `/students/${student.id}`, '/classes', `/classes/${cls.id}`, '/attendance', ...shared,
     '/subjects', `/subjects/${subject.id}`, '/marking', '/teachers', '/parents', '/years', `/years/${year.id}`,
     '/fees', `/fees/${cls.id}/2`, '/invoices', `/invoices/${invoices[0].id}`, `/invoices/${invoices[0].id}/receipts/${payment.id}`,
-    '/data', '/data/students', '/data/teachers', '/data/parents', '/alerts', '/audit'];
+    '/school', '/two-step', '/data', '/data/students', '/data/teachers', '/data/parents', '/alerts', '/audit'];
 }
 
 async function look(page, paths) {
@@ -59,7 +59,7 @@ test('the page for visitors is accessible and fits @only-wide', async ({ page })
   await page.goto('/');
   await page.getByRole('button', { name: 'Skip' }).click();
   await page.locator('.opening').waitFor({ state: 'detached' });
-  await look(page, ['/', '/sign-in', '/join']);
+  await look(page, ['/', '/sign-in', '/join', '/forgotten', '/reset']);
 });
 
 for (const role of ['admin', 'teacher', 'parent']) {
@@ -82,7 +82,7 @@ test('every screen of the platform admin is accessible and fits @only-wide', asy
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('banner')).toBeVisible();
-  await look(page, ['/', '/requests', `/schools/${school.id}`, '/team', '/alerts', '/audit', '/account']);
+  await look(page, ['/', '/requests', `/schools/${school.id}`, '/team', '/alerts', '/audit', '/account', '/two-step']);
 });
 
 const worker = join(tmpdir(), `yss-browser-tests-${WEB_PORT}`, 'sw.js');

@@ -11,6 +11,7 @@ const PEOPLE = [
   { name: 'Demo Teacher', email: 'teacher@demo.test', role: 'teacher' },
   { name: 'Demo Parent', email: 'parent@demo.test', role: 'parent' },
 ];
+const PROFILE = { address: '1 Demo Road, Benue State', phone: '', motto: 'Learning together', version: 'demo' };
 const CHILDREN = [['Fadoon', 'Ahile'], ['Tobi', 'Demo'], ['Maryam', 'Demo']];
 
 /** Gives a demo school from an older version the names used now. */
@@ -50,7 +51,7 @@ export async function seedDemo(env, { password = randomBytes(12).toString('base6
 
   const made = await withAudit({ isTest }, async (session, audit) => {
     const save = { session, ordered: true };
-    const [school] = await School.create([{ name: SCHOOL, slug: SLUG, isTest }], save);
+    const [school] = await School.create([{ name: SCHOOL, slug: SLUG, isTest, profile: PROFILE }], save);
     const schoolId = school._id;
     const [admin, teacher, parent] = await User.create(PEOPLE.map((p) => ({ ...p, schoolId, passwordHash, isTest })), save);
     const [cls] = await Class.create(

@@ -27,7 +27,7 @@ Entries hold ids and field names, never names or phone numbers. A person's name 
 
 ## Alerts
 
-Open **Security alerts** in the web app, and mark each one as seen. They also appear in Render's logs as `security alert`. Nobody is emailed yet.
+Open **Security alerts** in the web app, and mark each one as seen. They also appear in Render's logs as `security alert`. With email on (DEPLOY.md, step 8), the admins who can see an alert get an email, at most one an hour for each kind. It holds no names.
 
 | Alert | Meaning | What to do |
 | --- | --- | --- |
@@ -38,6 +38,7 @@ Open **Security alerts** in the web app, and mark each one as seen. They also ap
 | `bulk_export` | One person took out every student or parent, or 100 rows or more in a day | Look in the audit log for who it was. Ask them if you do not know why |
 | `team_changed` | Someone was added to the platform team, suspended, or got another role or a new password | If you did not expect it, look in the audit log and suspend the account under **Team** |
 | `many_signups` | 50 or more schools are waiting for an answer. Raised once a day | Look at **Requests**. If they are not real, set `SIGNUPS_OPEN=false` for a while |
+| `two_step_off` | The platform turned off a school admin's two-step sign-in | If the school did not ask for it, suspend the account and investigate |
 | `admin_password_reset` | The platform reset a school admin's password | If the school did not ask for it, suspend the account and investigate |
 
 ## The platform team
@@ -57,7 +58,7 @@ Give each person the smallest role that is enough. A schools admin can reset a s
 ## Schools that ask to join
 
 1. A school fills in "Add your school" on the web. It gets a request code, and its answer appears on that same page.
-2. You see it under **Requests**. **No message is sent to you**, so look there often.
+2. You see it under **Requests**. With email on, super admins and schools admins get an email, usually at most one an hour. Without it **no message is sent to you**, so look there often.
 3. Call the school. Find its number yourself, from its signboard or another school, and do not rely only on the one in the request. Anyone can type a school's name.
 4. Choose the short name it will sign in with, then **Let this school in**. Or turn it down.
 5. Tell the person the short name. They sign in with the email and password they chose, and a list shows the five first steps: school year, teachers, classes, students, and the first register.
@@ -68,12 +69,27 @@ You can still add a school yourself under **Schools**. To stop requests, set `SI
 
 ## Forgotten passwords
 
+With email on, people use "Forgotten your password?" on the sign-in page. The link works once, for an hour, and at most three are sent an hour. Otherwise:
+
 1. Confirm who is asking, by phone or in person. Do not rely on an email or a text.
 2. A school admin resets teachers. A schools admin or super admin resets school admins.
 3. Read out or hand over the temporary password. It is shown once and must be changed at first sign-in.
 4. A super admin resets the platform team, under **Team**.
 
 If the only super admin forgets their password, a developer must help. Have two.
+
+## Two-step sign-in
+
+The platform team and school admins can turn it on under **Your account**. It is their choice for now. After the password, YSS asks for a code from an app on their phone. They also get eight backup codes, shown once. Each works once.
+
+- **Lost phone:** sign in with a backup code, turn two-step off with a second one, and set it up on the new phone.
+- **Lost phone and backup codes:** call the person on a number you already have. Then a super admin turns it off under **Team**, or a schools admin or super admin on the page of the school. The school sees an alert.
+- **The only super admin has lost both:** make a second super admin with another email (DEPLOY.md, step 4), and use it to turn two-step off for the first.
+- A new password does not turn it off.
+
+## School logo and details
+
+A school admin opens **School details** to add a logo, address, phone and motto. They stand at the top of report cards, invoices and receipts. Until there is a logo, the school's first letters stand there.
 
 ## Suspending a school or account
 
@@ -162,9 +178,10 @@ An accountant should check this process, and what must be on an invoice or recei
 
 ## If a secret leaks
 
-1. **`JWT_SECRET`:** change it in Render. Everyone is signed out and signs in again.
+1. **`JWT_SECRET`:** change it in Render. Everyone is signed out and signs in again. Codes from two-step apps stop working: each person signs in with a backup code, turns two-step off with a second one, and sets it up again. Make sure you have two backup codes of your own first.
 2. **Database password:** change it in Atlas, then update `MONGODB_URI` in Render.
-3. **A person's password:** reset it. That signs them out everywhere.
+3. **`EMAIL_API_KEY`:** delete the key at the email provider, make a new one, and change it in Render.
+4. **A person's password:** reset it. That signs them out everywhere.
 
 ## If personal data may have been exposed
 
@@ -172,9 +189,8 @@ Write down the time you found out. Suspend the account or school involved. Keep 
 
 ## Not in place yet
 
-- Two-step sign-in. A super admin or schools admin can reach every school, so use a long password from a password manager that is used nowhere else
+- Making two-step sign-in compulsory for the platform team. Until you decide, each person turns it on
 - Backups that run by themselves, unless the database plan includes them
 - Deleting a student's records for good, or removing old ones after some years
 - Changing or removing a school's contact name and phone number in the app
-- Password reset by email, and alerts sent by email. Both need an email provider
 - Rate limits are kept in memory. They reset on restart and assume one API server

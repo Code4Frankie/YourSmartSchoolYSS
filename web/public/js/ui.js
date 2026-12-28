@@ -1,3 +1,5 @@
+import { icon } from './icons.js';
+
 /**
  * Builds page parts. Text always goes in as text, never as HTML, so nothing
  * a person typed can become part of the page's code.
@@ -46,6 +48,20 @@ export const hasUnsaved = () => [...unsaved].some((part) => part.isConnected);
 let nextId = 0;
 export const uniqueId = (name) => `${name}-${nextId += 1}`;
 
+/** A password box with an eye that shows what was typed, and hides it again. */
+function withEye(input) {
+  const words = h('span', { class: 'hidden-text' });
+  const eye = h('button', { type: 'button', class: 'eye', onclick: () => set(input.type === 'password') }, words);
+  const set = (shown) => {
+    input.type = shown ? 'text' : 'password';
+    words.textContent = shown ? 'Hide password' : 'Show password';
+    eye.replaceChildren(icon(shown ? 'hide' : 'eye'), words);
+  };
+  input.hidePassword = () => set(false);
+  set(false);
+  return h('div', { class: 'secret' }, input, eye);
+}
+
 /** A labelled input. `options` makes it a list to choose from. */
 export function field(label, name, { hint, options, ...attributes } = {}) {
   const id = uniqueId(name);
@@ -54,9 +70,9 @@ export function field(label, name, { hint, options, ...attributes } = {}) {
   const input = options
     ? h('select', { ...shared, value: undefined }, options.map(([value, text]) => (
       h('option', { value, selected: value === attributes.value }, text))))
-    : h('input', { type: 'text', autocomplete: 'off', ...shared });
+    : h('input', { type: 'text', autocomplete: 'off', ...(attributes.type === 'password' && { autocapitalize: 'none', spellcheck: 'false' }), ...shared });
   return h('div', { class: 'field' },
-    h('label', { for: id }, label), hint && h('p', { class: 'hint', id: hintId }, hint), input);
+    h('label', { for: id }, label), hint && h('p', { class: 'hint', id: hintId }, hint), attributes.type === 'password' ? withEye(input) : input);
 }
 
 /**
@@ -72,6 +88,7 @@ export function form({ submit, label, busy = 'Saving…', cancel }, ...fields) {
       event.preventDefault();
       if (button.disabled) return;
       problem.hidden = true;
+      for (const input of element.elements) input.hidePassword?.();
       button.disabled = true;
       button.textContent = busy;
       try {
@@ -91,6 +108,10 @@ export function form({ submit, label, busy = 'Saving…', cancel }, ...fields) {
 
 /** The short name with the full one under it. */
 export const brandName = () => h('span', { class: 'brand-name' }, h('strong', {}, 'YSS'), ' ', h('span', {}, 'YourSmartSchool'));
+
+/** Who makes YSS. Never on a school's own papers. */
+export const maker = () => h('p', { class: 'maker no-print' }, 'YSS is a product of ',
+  h('a', { href: 'https://www.frankiecode.org.ng', target: '_blank', rel: 'noopener noreferrer' }, 'Frankiecode Solutions'));
 
 /** Asks before something that matters. Answers true or false. */
 export function confirm({ title, text, yes, no = 'Cancel' }) {

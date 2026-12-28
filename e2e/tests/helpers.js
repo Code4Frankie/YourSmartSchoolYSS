@@ -5,6 +5,7 @@ export const PLATFORM_EMAIL = 'platform@yss.test';
 // Set E2E_PORT to run two sets of browser tests side by side.
 export const WEB_PORT = Number(process.env.E2E_PORT ?? 3100);
 export const API_PORT = WEB_PORT + 1000;
+export const MAIL_PORT = WEB_PORT + 2000;
 const API = `http://localhost:${API_PORT}/api/v1`;
 
 /** Calls the API directly, to set a test up or to check what was saved. */

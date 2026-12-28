@@ -1,4 +1,5 @@
 import { call } from '../api.js';
+import { letterhead } from '../letterhead.js';
 import {
   confirm, field, form, fullName, h, heading, say, setUnsaved, table, tag, today, uniqueId,
 } from '../ui.js';
@@ -158,7 +159,7 @@ export function reportCard(report, card, remarks) {
   const { student } = card;
   const name = fullName(student);
   return h('article', { class: 'report', 'aria-label': `Report card for ${name}` },
-    h('h2', {}, report.school.name),
+    letterhead(report.school.name),
     h('p', {}, `${termName(report.term)}, ${report.year.name}`, ' ', !report.final && tag('Draft', 'warn')),
     h('dl', {},
       h('dt', {}, 'Name'), h('dd', {}, name),

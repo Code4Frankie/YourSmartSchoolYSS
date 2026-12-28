@@ -22,6 +22,19 @@ const userSchema = new mongoose.Schema({
   status: { type: String, enum: ['active', 'suspended'], default: 'active' },
   // Set when someone else chose the password: only changing it is allowed.
   mustChangePassword: { type: Boolean, default: false },
+  linkAskedAt: { type: Date, default: undefined }, // makes links by email wait their turn
+  // Two-step sign-in: a code from an app is asked for after the password.
+  twoStepOn: { type: Boolean, default: false },
+  twoStep: {
+    type: new mongoose.Schema({
+      secret: String, // scrambled with a key made from JWT_SECRET
+      pending: String, // the same, until the first code shows that the app works
+      lastStep: Number, // each code works once
+      backupCodes: [String], // hashes, each removed when used
+    }, { _id: false }),
+    default: undefined,
+    select: false,
+  },
   lastSignInAt: { type: Date, default: null },
   failedLogins: { type: Number, default: 0, select: false },
   lockedUntil: { type: Date, default: null, select: false },

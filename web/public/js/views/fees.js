@@ -1,4 +1,5 @@
 import { call } from '../api.js';
+import { letterhead } from '../letterhead.js';
 import { readMoney, showMoney, typedMoney } from '../money.js';
 import {
   confirm, field, form, fullName, h, heading, pager, say, setUnsaved, showDate, showTime, table, tag, today, uniqueId,
@@ -223,7 +224,7 @@ function topParts(invoice, admin, refresh) {
     invoice.cancelled && h('p', { class: 'notice' },
       `Cancelled ${showTime(invoice.cancellation.at)}${by(invoice.cancellation.by)}: ${INVOICE_REASONS[invoice.cancellation.reason]}.`),
     h('article', { class: 'report', 'aria-label': `Invoice for ${name}` },
-      h('h2', {}, invoice.school.name),
+      letterhead(invoice.school.name),
       h('p', {}, `Invoice ${number('INV', invoice.number)}`, ' ', stateTag(invoice)),
       facts([['Name', name], ['Admission number', invoice.student.admissionNo], ['Class', invoice.class],
         ['For', `${termName(invoice.term)}, ${invoice.year}`], ['Made', showTime(invoice.at)]]),
@@ -342,7 +343,7 @@ export async function receiptView({ params: [id, paymentId] }) {
       heading('Receipt', h('button', { type: 'button', onclick: () => window.print() }, 'Print or save as PDF')),
       h('p', {}, h('a', { href: `#/invoices/${id}` }, 'Back to the invoice'))),
     h('article', { class: 'report', 'aria-label': `Receipt for ${name}` },
-      h('h2', {}, invoice.school.name),
+      letterhead(invoice.school.name),
       h('p', {}, `Receipt ${number('RCT', payment.receiptNo)}`),
       facts([['Received for', name], ['Admission number', invoice.student.admissionNo], ['Class', invoice.class],
         ['Amount', h('strong', {}, showMoney(payment.amount))], ['How', METHODS[payment.method]], ['Day', showDate(payment.paidOn)], ['Recorded', showTime(payment.recordedAt)],

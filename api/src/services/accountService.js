@@ -67,7 +67,24 @@ export async function setAccountStatus(context, { schoolId, userId, roles, statu
   });
 }
 
+/** For someone who lost their phone and their backup codes. They are signed out, and can set it up again. */
+export async function removeTwoStep(context, { schoolId, userId, roles, check = noCheck }) {
+  return withAudit({ ...context, schoolId }, async (session, audit) => {
+    await check(session);
+    const user = await User.findOneAndUpdate(
+      { _id: userId, schoolId, role: { $in: roles } },
+      { $set: { twoStepOn: false }, $unset: { twoStep: '' } },
+      { returnDocument: 'after', session },
+    );
+    if (!user) throw missing();
+    await endSessions(userId, session);
+    await audit({ action: 'two_step.removed', entity: 'User', entityId: userId });
+    return user;
+  });
+}
+
 export const accountSummary = (user) => ({
   id: user.id, name: user.name, email: user.email, role: user.role, status: user.status,
   mustChangePassword: Boolean(user.mustChangePassword), lastSignInAt: user.lastSignInAt ?? null,
+  twoStep: Boolean(user.twoStepOn),
 });

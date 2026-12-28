@@ -23,10 +23,14 @@ The phase order is the one approved on 2026-12-27. Items marked (Casmiah) copy s
 - WhatsApp support buttons, without showing the numbers (v1.10).
 - The logo turns while a page loads and after signing in (v1.10).
 - A platform team with three roles, managed by the super admin (v1.11).
+- A school's logo, address, phone and motto on its papers (v1.12).
+- Two-step sign-in for the platform team and school admins (v1.12).
+- Forgotten password, security alerts and new requests by email, once a provider is set up (v1.12).
+- An eye that shows or hides a password (v1.12).
 
 ## Proposed order
 0. Foundations and repair: done in v1.0
-1. Accounts and security: done in v1.1, except password reset by email, which needs a provider
+1. Accounts and security: done in v1.1, and password reset by email in v1.12
 2. School web portal for what exists today, including the audit log (Casmiah) and alerts screens
 3. Academic years, terms and sections
 4. Grades and report cards, with admin locking of results per class, subject, term and session (Casmiah)
@@ -37,11 +41,14 @@ The phase order is the one approved on 2026-12-27. Items marked (Casmiah) copy s
 
 ## Out of scope for launch [CONFIRM]
 - Online payments
-- Photo and document uploads
+- Photo and document uploads, other than the school logo (v1.12)
 - Public website CMS
 - Custom roles beyond the four that exist
 - Native mobile apps
-- Two-step sign-in, parent and teacher messaging, timetable, library, transport
+- Parent and teacher messaging, timetable, library, transport
+
+## Next, as you asked on 2026-12-28
+Online fee payment, photo and document uploads, timetable, messaging, and moving Casmiah in. Online payment and Casmiah each start with your word, because of real money and real children's records.
 
 ## To decide later
 - Moving Casmiah's data in as school number one. This touches real children's data, so it needs your approval and a privacy review first.

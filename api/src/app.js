@@ -5,6 +5,7 @@ import { mongoose } from './config/database.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { apiLimiter } from './middleware/rateLimits.js';
 import { requestContext } from './middleware/requestContext.js';
+import { useEmail } from './services/emailService.js';
 import { buildRouter } from './routes/index.js';
 
 // A key that could change how objects behave never belongs in a request.
@@ -15,6 +16,7 @@ function refuseUnsafeKeys(key, value) {
 
 export function createApp({ env, logger }) {
   const app = express();
+  useEmail(env, logger);
   app.set('trust proxy', env.trustProxyHops);
   app.disable('x-powered-by');
 

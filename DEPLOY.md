@@ -104,6 +104,30 @@ In Render > your service > Environment:
 
 The numbers are not in the code, on the page or in its links. A person who opens a chat does see the number, because WhatsApp shows it.
 
+## 8. Email (optional)
+
+With email on, people can reset a forgotten password themselves, and admins are emailed about security alerts and new schools. Without it, everything else works and admins reset passwords by hand.
+
+Free plans, checked on 28 December 2026:
+
+| | [Brevo](https://www.brevo.com/free-smtp-server) | [Resend](https://resend.com/pricing) |
+| --- | --- | --- |
+| Free emails | 300 a day | 100 a day, 3,000 a month |
+| Without your own domain | Works for now. Brevo [replaces the sender address](https://help.brevo.com/hc/en-us/articles/14925263522578) with one of its own, and calls this temporary. Emails may land in spam | Needs a domain you own |
+| Good for | Starting now | Later, with a domain |
+
+Start with Brevo. Buy a domain before the first real school, so that emails arrive reliably.
+
+1. Open the account yourself, and turn on two-step sign-in for it.
+2. Add and confirm the sender address, and make an API key (not an SMTP key).
+3. In Render > your service > Environment, add these three and save:
+   - `EMAIL_PROVIDER`: `brevo` or `resend`
+   - `EMAIL_API_KEY`: the key. Never put it in a chat or in the repository.
+   - `EMAIL_FROM`: the address you confirmed
+4. Check: `curl https://YOUR-API.onrender.com/api/v1/support` shows `"email":true`. Then use "Forgotten your password?" on the sign-in page with your own account, and look in spam too.
+
+Links in emails open the first address in `CORS_ORIGINS`. If no email arrives, Render's logs show `background work failed` with the status the provider answered.
+
 ## Updating to a newer version
 
 Push to `main`. Render deploys the API once the GitHub checks pass, and Vercel deploys the web app. Save a backup first if there is anything in the database you want to keep. An open web app changes to the new version when the person next opens another page.
@@ -147,7 +171,7 @@ A backup only goes into an **empty** database, so it can never write over anythi
    export JWT_SECRET=$(openssl rand -hex 32) CORS_ORIGINS=http://localhost:3000 NODE_ENV=development DEMO_MODE=false
    npm --prefix api start
    ```
-   In a second window, from the repo root: `node web/dev-server.mjs`. Open http://localhost:3000 and sign in as the super admin. You can reset and suspend school admins there, or suspend a whole school until its own admin has redone the changes for teachers and parents.
+   In a second window, from the repo root: `node web/dev-server.mjs`. Open http://localhost:3000 and sign in as the super admin. If your account uses two-step sign-in, use one of your backup codes: codes from the app do not work with this new `JWT_SECRET`. You can reset and suspend school admins there, or suspend a whole school until its own admin has redone the changes for teachers and parents.
 5. Stop both with Ctrl+C, run `unset MONGODB_URI BACKUP_PASSWORD JWT_SECRET CORS_ORIGINS NODE_ENV DEMO_MODE`, and remove your address from Atlas.
 6. In Render, change `MONGODB_URI` to the new database and resume the service. Everyone signs in again.
 7. Tell the schools which days they must enter again.
@@ -162,4 +186,4 @@ Rehearse this once with test data on your own Atlas account before the first rea
   git revert BAD_COMMIT && git push
   ```
 - **Web:** Vercel > Deployments > last good one > Promote to Production.
-- **Database:** migrations so far add indexes and an empty `section` on each class. Older code still runs after a rollback, but v1.2 and before cannot show sections, so JSS 2A and JSS 2B both appear as JSS 2. To get lost data back, see [Putting a backup back](#putting-a-backup-back).
+- **Database:** migrations so far add indexes and an empty `section` on each class. Older code still runs after a rollback, but before v1.12 it does not ask for the second step at sign-in, and v1.2 and before cannot show sections, so JSS 2A and JSS 2B both appear as JSS 2. To get lost data back, see [Putting a backup back](#putting-a-backup-back).

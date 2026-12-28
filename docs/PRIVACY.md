@@ -19,6 +19,9 @@
 | School contact | Name and phone number of the person who asked, once the school is let in | To reach the school |
 | Platform team | Name, email, role, scrambled password, time of last sign-in. All of them, also support, see the contact details of schools and of people asking to join | To run the platform |
 | Staff | Name, email, scrambled password, time of last sign-in | To sign in |
+| Two-step sign-in | For those who turn it on: the app's key, scrambled, and backup codes as fingerprints only | To keep their account safe |
+| Links for a new password | Which account, and a fingerprint of the link. Removed soon after its hour is over | To let the person choose a new password |
+| School details | Logo, address, phone and motto. The school's own, not a person's | To stand on its papers |
 | Sessions | Which account, start and end times. Removed when they run out | To stay signed in safely |
 | Audit trail | Ids, field names, counts, a code for the caller's address | To show who changed what |
 
@@ -31,12 +34,17 @@
 | Class lists with student names and admission numbers, for classes opened in Attendance | To take a register without a connection | At sign-out, or when the app is next opened after the session ends (12 hours at most) |
 | Registers not yet sent: ids, marks and notes, without names | So that no attendance is lost | When sent, or at sign-out after a warning |
 | The person's name, email, school and a sign-in key | To stay signed in | At sign-out |
+| The school's logo, address, phone and motto | To show them without waiting | At sign-out |
 | A code for a school's request to join | To show the answer | When the person signs in to that school, starts again, or clears the browser |
 | Files a school admin downloads: lists of students, parents, staff, results or fees, and temporary passwords | The admin asked for them | Only when the admin deletes them. The app says so |
 
-The person looking after the platform may also keep **backup files**. They hold everything above except sessions, may keep a request to join for longer than its 30 or 90 days, are locked with a password, and must be kept off shared computers.
+The person looking after the platform may also keep **backup files**. They hold everything above except sessions and links for a new password, may keep a request to join for longer than its 30 or 90 days, are locked with a password, and must be kept off shared computers.
 
 Files on phones and computers are not scrambled beyond the phone's own protection, so staff phones should have a screen lock.
+
+If email is turned on, the email provider receives the email address of the person, the school's name in an email about a forgotten password, and the text. Emails never hold anything about a student. The provider is another company, so a qualified person should check its terms and where it keeps data.
+
+A logo is written again from its dots alone, so a photo's hidden details, such as where it was taken, are not kept.
 
 The support buttons open WhatsApp, which is run by another company and handles the chat under its own terms.
 

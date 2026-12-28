@@ -1,5 +1,5 @@
 import { auditContext } from '../middleware/requestContext.js';
-import { accountSummary, MANAGED_BY_PLATFORM, resetPassword, setAccountStatus, stillAllowed } from '../services/accountService.js';
+import { accountSummary, MANAGED_BY_PLATFORM, removeTwoStep, resetPassword, setAccountStatus, stillAllowed } from '../services/accountService.js';
 import { quietly, raiseAlert } from '../services/alertService.js';
 import * as platformService from '../services/platformService.js';
 import { idParams } from '../validators/common.js';
@@ -90,6 +90,17 @@ export const platformRoutes = [
     validate: { params: schoolAdminParams, body: accountStatusBody },
     async handler(req, res) {
       const user = await setAccountStatus(auditContext(req), { ...target(req), status: req.valid.body.status });
+      res.json({ user: accountSummary(user) });
+    },
+  },
+  {
+    method: 'POST',
+    path: '/platform/schools/:id/admins/:adminId/two-step/off',
+    roles: CHANGE,
+    validate: { params: schoolAdminParams },
+    async handler(req, res) {
+      const user = await removeTwoStep(auditContext(req), target(req));
+      await quietly(req, raiseAlert(req.log, { kind: 'two_step_off', key: req.requestId, schoolId: req.valid.params.id }));
       res.json({ user: accountSummary(user) });
     },
   },

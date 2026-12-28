@@ -117,3 +117,13 @@ Every new decision is added here with its date and reason.
 - Nobody can change, suspend or reset their own account here. Reason: the platform can never be left without a super admin.
 - Only a super admin sees the security alerts, the audit log and the team. Every change to the team raises an alert. Reason: a stolen super admin account should be noticed.
 - You asked for YSS to be a professional short name of the product. The page for visitors introduces it as "YourSmartSchool, or YSS for short". Afterwards YSS is used where space is small. Formal texts, such as the consent wording, keep the full name (our reading).
+
+## 2026-12-28: logos, two-step sign-in, email and the password eye
+- You asked for school logos, forgotten password and alerts by email, two-step sign-in starting with the super admin, and an eye on password fields. The other later features follow after these.
+- You have no domain and no email service yet. Email is built and stays off until its settings are filled in. We suggest Brevo, because it works without a domain for now (DEPLOY.md, step 8). Opening the account is yours to do.
+- Two-step sign-in is offered to the platform team and school admins, and is each person's choice (my choice). Super admins see a reminder until it is on. Teachers and parents do not have it, because many share a phone. Tell me if it should be compulsory for the platform team.
+- A new password, also by email, never turns two-step sign-in off. Reason: someone who gets into a mailbox should still not get into the account.
+- Logos are made small on the person's device. The API reads only the dots and writes a new picture from them, kept in the database. Reason: a file can hide other things, and this leaves no place for them. It stands in for the virus scan in your rules, for logos only. Other uploads will need a real scan and separate storage.
+- A school can also save its address, phone and motto. Until there is a logo, its first letters stand on its papers.
+- New package: `qrcode-generator` 2.0.4 (MIT licence, no other packages under it), to draw the code that the phone's app scans.
+- You asked for a faint line at the foot saying that YSS is a product of Frankiecode Solutions. It is on every page of the app and never on printed papers (our reading). Reason: papers belong to the school.

@@ -12,7 +12,7 @@ const same = (a, b) => Boolean(a && b) && timingSafeEqual(Buffer.from(a), Buffer
  */
 export async function loadAccount(env, userId) {
   const user = await User.findOne({ _id: userId, status: 'active' })
-    .select('name email role schoolId isTest mustChangePassword').lean();
+    .select('name email role schoolId isTest mustChangePassword twoStepOn').lean();
   if (!user || (user.isTest && !env.demoMode)) return null;
   // Only the platform's own team may have no school. Anything else is refused.
   if (PLATFORM_ROLES.includes(user.role) !== (user.schoolId === null)) return null;
@@ -32,8 +32,9 @@ export function describeAccount({ user, school }) {
       email: user.email,
       role: user.role,
       mustChangePassword: Boolean(user.mustChangePassword),
+      twoStep: Boolean(user.twoStepOn),
     },
-    school: school ? { name: school.name, slug: school.slug } : null,
+    school: school ? { name: school.name, slug: school.slug, profile: school.profile?.version ?? null } : null,
   };
 }
 
@@ -111,10 +112,11 @@ export async function renewSession(env, { renewalToken, nextSecret }) {
   return { result: { ...tokens(env, session, family, next), ...describeAccount(account) } };
 }
 
-/** Ends sessions. Pass `only` to end just one device's. */
-export async function endSessions(userIds, dbSession, { only } = {}) {
+/** Ends sessions. Pass `only` to end just one device's, or `except` to keep one. */
+export async function endSessions(userIds, dbSession, { only, except } = {}) {
   const query = { userId: { $in: [userIds].flat() }, endedAt: null };
   if (only) query._id = only;
+  if (except) query._id = { $ne: except };
   const { modifiedCount } = await Session.updateMany(query, { $set: { endedAt: new Date() } }, { session: dbSession });
   return modifiedCount;
 }

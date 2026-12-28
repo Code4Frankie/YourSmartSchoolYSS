@@ -1,4 +1,4 @@
-import { h } from '../ui.js';
+import { h, maker } from '../ui.js';
 
 /** The app put on a phone's home screen goes straight to signing in. */
 export const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -72,7 +72,7 @@ export function welcomeView() {
       h('h2', { id: 'last-title' }, 'YSS is free for now'),
       h('p', {}, 'Ask to add your school today. Teachers and parents get their accounts from their school.'),
       h('div', { class: 'actions' }, join('dark'), signIn('Sign in to your school', 'line'))),
-    h('footer', {}, h('p', {}, `${NAME} (YSS)`), h('p', {}, 'The pictures show a demonstration school. Its records are made up.')));
+    h('footer', {}, h('p', {}, `${NAME} (YSS)`), h('p', {}, 'The pictures show a demonstration school. Its records are made up.'), maker()));
 }
 
 const OPENING = 5000;

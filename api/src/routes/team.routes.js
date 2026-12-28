@@ -63,4 +63,15 @@ export const teamRoutes = [
       res.json({ temporaryPassword });
     },
   },
+  {
+    method: 'POST',
+    path: '/platform/team/:id/two-step/off',
+    roles,
+    validate: { params: idParams },
+    async handler(req, res) {
+      const user = await teamService.removeTeamTwoStep(auditContext(req), req.valid.params.id);
+      await tellOthers(req);
+      res.json({ user: accountSummary(user) });
+    },
+  },
 ];

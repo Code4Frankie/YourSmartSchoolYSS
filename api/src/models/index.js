@@ -13,6 +13,8 @@ export { Announcement, AUDIENCES, Consent, CONSENT_DECISIONS, ParentLink } from 
 export {
   CANCEL_REASONS, FeePlan, Invoice, INVOICE_CANCEL_REASONS, Payment, PAYMENT_METHODS,
 } from './Fee.js';
+export { PasswordReset } from './PasswordReset.js';
+export { SchoolLogo } from './SchoolLogo.js';
 export { Session } from './Session.js';
 export { Alert } from './Alert.js';
 export { AuditEntry } from './AuditEntry.js';

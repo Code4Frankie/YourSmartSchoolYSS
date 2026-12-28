@@ -1,6 +1,6 @@
 import express from 'express';
 import { requireAuth, requireRole } from '../middleware/auth.js';
-import { loginLimiter, signupLimiter } from '../middleware/rateLimits.js';
+import { linkLimiter, loginLimiter, signupLimiter } from '../middleware/rateLimits.js';
 import { resolveTenant } from '../middleware/tenantContext.js';
 import { validate } from '../middleware/validate.js';
 import { attendanceRoutes } from './attendance.routes.js';
@@ -10,6 +10,7 @@ import { dataRoutes } from './data.routes.js';
 import { feeRoutes } from './fee.routes.js';
 import { parentRoutes } from './parent.routes.js';
 import { platformRoutes } from './platform.routes.js';
+import { profileRoutes } from './profile.routes.js';
 import { resultRoutes } from './result.routes.js';
 import { schoolRoutes } from './school.routes.js';
 import { securityRoutes } from './security.routes.js';
@@ -32,6 +33,7 @@ export const routes = [
   ...platformRoutes,
   ...teamRoutes,
   ...schoolRoutes,
+  ...profileRoutes,
   ...userRoutes,
   ...yearRoutes,
   ...classRoutes,
@@ -55,6 +57,7 @@ export function buildRouter(env, table = routes) {
     const steps = [(req, res, next) => { req.routePattern = route.path; next(); }];
     if (route.limitFailures) steps.push(loginLimiter(env));
     if (route.limitSignups) steps.push(signupLimiter(env));
+    if (route.limitLinks) steps.push(linkLimiter());
     if (!route.public) steps.push(requireAuth(env, route), requireRole(...route.roles));
     if (!route.public && route.path.startsWith('/school/')) steps.push(resolveTenant);
     steps.push(validate(route.validate));

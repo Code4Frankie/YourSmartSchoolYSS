@@ -28,5 +28,12 @@ services:
       # Optional: the WhatsApp numbers behind the support buttons (DEPLOY.md, step 7).
       - key: SUPPORT_WHATSAPP
         sync: false
+      # Optional: email for forgotten passwords and alerts (DEPLOY.md, step 8).
+      - key: EMAIL_PROVIDER
+        sync: false
+      - key: EMAIL_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
       - key: DEMO_MODE
         value: "false"

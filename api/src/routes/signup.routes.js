@@ -1,6 +1,6 @@
 import { auditContext } from '../middleware/requestContext.js';
 import { schoolSummary } from '../services/platformService.js';
-import { checkWaitingSchools, quietly } from '../services/alertService.js';
+import { checkWaitingSchools, emailSchoolRequest, quietly } from '../services/alertService.js';
 import * as signupService from '../services/signupService.js';
 import { idParams } from '../validators/common.js';
 import { approveBody, listSignupsQuery, referenceBody, signupBody } from '../validators/signup.validator.js';
@@ -18,6 +18,7 @@ export const signupRoutes = [
     async handler(req, res, env) {
       const reference = await signupService.requestSchool(env, auditContext(req), req.valid.body);
       await quietly(req, checkWaitingSchools(req.log));
+      emailSchoolRequest();
       res.status(201).json({ reference });
     },
   },

@@ -14,7 +14,7 @@ export const supportRoutes = [
     path: '/support',
     public: true,
     async handler(req, res, env) {
-      res.json({ chats: env.supportChats.length, joining: env.signupsOpen });
+      res.json({ chats: env.supportChats.length, joining: env.signupsOpen, email: Boolean(env.emailProvider) });
     },
   },
   {

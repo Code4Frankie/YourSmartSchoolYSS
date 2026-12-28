@@ -65,3 +65,13 @@ test('someone signed in never sees it, and an ended session goes to the sign-in 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 });
+
+test('every page says who makes YSS, and printed papers do not @wide', async ({ page }) => {
+  for (const path of ['/#/sign-in', '/#/join']) {
+    await page.goto(path);
+    await expect(page.getByRole('link', { name: 'Frankiecode Solutions' })).toHaveAttribute('href', 'https://www.frankiecode.org.ng');
+    await expect(page.locator('.maker')).toHaveCount(1);
+  }
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.maker')).toBeHidden();
+});

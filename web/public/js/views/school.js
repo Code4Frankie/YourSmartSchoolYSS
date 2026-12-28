@@ -262,6 +262,17 @@ export function accountActions(person, base, refresh) {
         await showPassword({ ...person, password: temporaryPassword });
       }),
     }, 'Reset password'),
+    person.twoStep && h('button', {
+      type: 'button',
+      'aria-label': `Turn off two-step sign-in for ${who}`,
+      onclick: act(async () => {
+        if (!(await confirm({
+          title: 'Turn off two-step sign-in?', text: `Only do this if ${who} has lost their phone and their backup codes. Call them on a number you already have, to be sure it is them.`, yes: 'Turn off',
+        }))) return;
+        await call('POST', `${base}/two-step/off`);
+        say('Two-step sign-in is off. They can sign in with their password and set it up again.');
+      }),
+    }, 'Turn off two-step'),
     h('button', {
       type: 'button',
       'aria-label': `${suspended ? 'Reactivate' : 'Suspend'} ${who}`,

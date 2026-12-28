@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { connectDB, mongoose } from './config/database.js';
 import { loadEnv } from './config/env.js';
 import { createLogger, describeError } from './config/logger.js';
+import { backgroundDone } from './services/emailService.js';
 import { runMigrations } from './migrations/index.js';
 
 async function start() {
@@ -23,6 +24,7 @@ async function start() {
 
   const stop = () => {
     server.close(async () => {
+      await backgroundDone();
       await mongoose.disconnect();
       process.exit(0);
     });

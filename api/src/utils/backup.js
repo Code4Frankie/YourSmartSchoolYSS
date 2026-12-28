@@ -19,7 +19,7 @@ const HEAD = MARK.length + 16 + 12;
 const PROOF = 16;
 const BATCH = 1000;
 // Bringing these back could sign in again someone who had signed out.
-const LEFT_OUT = ['sessions'];
+const LEFT_OUT = ['sessions', 'passwordresets'];
 
 const keyFrom = (password, salt) => {
   if ((password ?? '').length < 14) throw new Error('Set BACKUP_PASSWORD to 14 characters or more. Without it the file can never be opened.');

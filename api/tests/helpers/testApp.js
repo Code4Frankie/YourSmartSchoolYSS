@@ -6,6 +6,7 @@ import { loadEnv } from '../../src/config/env.js';
 import { createLogger } from '../../src/config/logger.js';
 import { runMigrations } from '../../src/migrations/index.js';
 import { User } from '../../src/models/index.js';
+import { backgroundDone } from '../../src/services/emailService.js';
 import { hashPassword } from '../../src/utils/passwords.js';
 
 export const PASS = 'Correct-Horse-Battery-9';
@@ -85,6 +86,7 @@ export async function startTestApp(settings = {}) {
   return {
     app, env, logs, call, login, createPlatformAdmin, createSchool, createTeacher, createParent, createClass, createStudent,
     async stop() {
+      await backgroundDone();
       await mongoose.disconnect();
       await replset.stop();
     },

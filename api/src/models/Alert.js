@@ -1,7 +1,7 @@
 import { mongoose } from '../config/database.js';
 import { testDataFlag } from './plugins.js';
 
-export const ALERT_KINDS = ['failed_sign_ins', 'accounts_locked', 'admin_locked', 'admin_password_reset', 'session_reused', 'bulk_export', 'many_signups', 'team_changed'];
+export const ALERT_KINDS = ['failed_sign_ins', 'accounts_locked', 'admin_locked', 'admin_password_reset', 'session_reused', 'bulk_export', 'many_signups', 'team_changed', 'two_step_off'];
 
 /**
  * Alert: something an admin should look at. Like audit entries, it holds
@@ -14,6 +14,7 @@ const alertSchema = new mongoose.Schema({
   period: { type: Number, required: true },
   count: { type: Number, default: 1 },
   sourceRef: { type: String, default: null },
+  emailedAt: { type: Date, default: undefined },
   status: { type: String, enum: ['open', 'seen'], default: 'open' },
   seenBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
 }, { timestamps: { createdAt: 'at', updatedAt: false } });
